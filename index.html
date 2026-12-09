@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NOI OLTRE - Cogestione Polo Tecnologico</title>
-  
+
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -338,7 +338,7 @@
     .slot-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.2); }
     .slot-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.7rem; }
     .slot-time { font-weight: 700; color: var(--accent-gold); font-size: 1rem; }
-    
+
     .course-item-box { 
       background: rgba(0,0,0,0.25); border: 1px solid var(--card-border); border-radius: 12px; padding: 0.9rem; margin-bottom: 0.8rem; 
       display: flex; flex-direction: column; gap: 0.5rem; transition: all 0.3s ease; position: relative;
@@ -357,14 +357,14 @@
     table { width: 100%; border-collapse: collapse; text-align: left; }
     th, td { padding: 0.9rem 1rem; border-bottom: 1px solid var(--card-border); transition: background 0.2s ease; }
     th { background: rgba(255, 255, 255, 0.03); color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
-    
+
     tbody tr { animation: fadeInUp 0.3s ease both; transition: background 0.3s ease; }
     tbody tr.rank-updated { animation: rankFlash 1.2s ease; }
     @keyframes rankFlash {
       0% { background: rgba(245, 158, 11, 0.4); }
       100% { background: transparent; }
     }
-    
+
     tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
     tr:last-child td { border-bottom: none; }
     .team-name { font-weight: 700; color: #a5f3fc; }
@@ -402,6 +402,16 @@
     .form-control { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border); border-radius: 8px; padding: 0.6rem; color: #fff; font-size: 0.9rem; transition: border-color 0.3s ease; }
     .form-control:focus { outline: none; border-color: var(--accent-green); }
 
+    .signup-btn { background: var(--accent-green); color:#fff; border:0; border-radius:8px; padding:.5rem .8rem; font-weight:700; cursor:pointer; margin-top:.4rem; align-self:flex-start; }
+    .signup-btn:disabled { opacity:.45; cursor:not-allowed; }
+    .course-admin-panel { margin: 1rem 0 1.5rem; }
+    .course-admin-card { background:rgba(0,0,0,.25); border:1px solid var(--card-border); border-radius:12px; padding:1rem; margin:.8rem 0; }
+    .day-checks { display:flex; flex-wrap:wrap; gap:.7rem; margin:.6rem 0; }
+    .day-check { display:flex; align-items:center; gap:.35rem; font-size:.85rem; color:var(--text-muted); }
+    .signup-modal { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.78); display:none; align-items:center; justify-content:center; padding:1rem; }
+    .signup-modal.open { display:flex; }
+    .signup-modal-content { width:min(440px,100%); background:#151e2e; border:1px solid var(--card-border); border-radius:16px; padding:1.3rem; box-shadow:0 20px 60px #000; }
+    .signup-modal-content .form-group { margin:.7rem 0; }
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -439,7 +449,7 @@
   </header>
 
   <div class="container">
-    
+
     <!-- HOME PAGE -->
     <div id="page-home" class="page active">
       <div class="hero">
@@ -467,6 +477,10 @@
           <div class="form-group" style="grid-column: 1 / -1;">
             <label>Data e Ora Inizio Evento</label>
             <input type="datetime-local" id="admin-target-date" class="form-control" onchange="updateTargetDate(this.value)">
+          </div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label>Data e Ora Fine Cogestione (per nascondere il countdown)</label>
+            <input type="datetime-local" id="admin-end-date" class="form-control" onchange="updateEndDate(this.value)">
           </div>
         </div>
         <p style="font-size: 0.8rem; color: var(--accent-gold); margin-top: 0.5rem;">Ricordati di cliccare su "Salva" in alto per rendere effettiva la modifica per tutti!</p>
@@ -556,7 +570,7 @@
     <!-- CORSI PAGE -->
     <div id="page-corsi" class="page">
       <h2 class="section-title"><i class="fa-solid fa-graduation-cap"></i> Programma Corsi</h2>
-      
+      <div id="course-admin-panel" class="course-admin-panel form-container"></div>
       <div id="day-selector-container" class="day-selector"></div>
 
       <div id="all-day-container" style="margin-bottom: 1.5rem;"></div>
@@ -564,6 +578,21 @@
       <div id="slots-container" class="slots-grid"></div>
     </div>
 
+  </div>
+
+  <div id="signup-modal" class="signup-modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
+    <div class="signup-modal-content">
+      <h3 id="signup-title" style="margin-bottom:.8rem;">Iscrizione al corso</h3>
+      <p id="signup-course-info" style="color:var(--accent-gold);font-size:.9rem;margin-bottom:.8rem;"></p>
+      <div class="form-group"><label>Nome</label><input id="signup-name" class="form-control" maxlength="60" autocomplete="given-name"></div>
+      <div class="form-group"><label>Cognome</label><input id="signup-surname" class="form-control" maxlength="60" autocomplete="family-name"></div>
+      <div class="form-group"><label>Classe (es. 4D)</label><input id="signup-class" class="form-control" maxlength="8" placeholder="Es. 4D"></div>
+      <div style="display:flex;gap:.6rem;margin-top:1rem;">
+        <button class="btn-action" onclick="submitCourseSignup()">Conferma iscrizione</button>
+        <button class="btn-action btn-delete" onclick="closeSignupModal()">Annulla</button>
+      </div>
+      <p id="signup-status" style="font-size:.8rem;color:var(--text-muted);margin-top:.7rem;"></p>
+    </div>
   </div>
 
   <script type="module">
@@ -590,60 +619,60 @@
     let state = { 
       biennio: [], 
       triennio: [], 
-      corsi: {}, 
+      corsi: {},
+      corsiCatalogo: [],
       allday: {}, 
       giorniNomi: { 1: "Giorno 1", 2: "Giorno 2", 3: "Giorno 3", 4: "Mercoledì 22", 5: "Giorno 5" },
       currentDay: 1,
-      targetDate: "2026-05-20T08:00"
+      targetDate: "2026-05-20T08:00",
+      endDate: ""
     };
-    
+
     let previousStandings = { biennio: {}, triennio: {} };
     let isAdmin = false;
     const ADMIN_PASSWORD = "noioltre2026";
+    // Incolla qui l'URL della Web App di Google Apps Script dopo averla pubblicata.
+    const APPS_SCRIPT_URL = "INSERISCI_QUI_URL_GOOGLE_APPS_SCRIPT";
+    let pendingSignup = null;
 
-    // COUNTDOWN LOGIC
-    function startCountdown() {
-      setInterval(() => {
-        const eventDate = new Date(state.targetDate).getTime();
-        const now = new Date().getTime();
-        const distance = eventDate - now;
-
-        if (distance < 0) {
-          const els = ["cd-days", "cd-hours", "cd-mins", "cd-secs"];
-          els.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.innerText = "00";
-          });
-          return;
-        }
-
-        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-
-        const dEl = document.getElementById("cd-days");
-        const hEl = document.getElementById("cd-hours");
-        const mEl = document.getElementById("cd-mins");
-        const sEl = document.getElementById("cd-secs");
-
-        if (dEl) dEl.innerText = String(days).padStart(2, '0');
-        if (hEl) hEl.innerText = String(hours).padStart(2, '0');
-        if (mEl) mEl.innerText = String(minutes).padStart(2, '0');
-        if (sEl) sEl.innerText = String(seconds).padStart(2, '0');
-      }, 1000);
+    // COUNTDOWN: si nasconde automaticamente dopo la data/ora di fine impostata dall'admin.
+    function updateCountdown() {
+      const section = document.querySelector('.countdown-section');
+      const now = Date.now();
+      const end = state.endDate ? new Date(state.endDate).getTime() : NaN;
+      if (section) section.style.display = (Number.isFinite(end) && now >= end) ? 'none' : '';
+      if (Number.isFinite(end) && now >= end) return;
+      const distance = new Date(state.targetDate).getTime() - now;
+      const safeDistance = Math.max(0, Number.isFinite(distance) ? distance : 0);
+      const values = [
+        Math.floor(safeDistance / 86400000),
+        Math.floor((safeDistance % 86400000) / 3600000),
+        Math.floor((safeDistance % 3600000) / 60000),
+        Math.floor((safeDistance % 60000) / 1000)
+      ];
+      ['cd-days','cd-hours','cd-mins','cd-secs'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = String(values[i]).padStart(2, '0');
+      });
     }
-    startCountdown();
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
 
     window.updateTargetDate = function(val) {
       if (!isAdmin) return;
       state.targetDate = val;
+      updateCountdown();
+    };
+    window.updateEndDate = function(val) {
+      if (!isAdmin) return;
+      state.endDate = val;
+      updateCountdown();
     };
 
     window.showPage = function(pageId) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      
+
       const targetPage = document.getElementById(`page-${pageId}`);
       if (targetPage) {
         targetPage.classList.add('active');
@@ -676,8 +705,9 @@
       const btn = document.getElementById('admin-btn');
       const saveBtn = document.getElementById('save-cloud-btn');
       const dateInput = document.getElementById('admin-target-date');
-      
+      const endDateInput = document.getElementById('admin-end-date');
       if (dateInput) dateInput.value = state.targetDate;
+      if (endDateInput) endDateInput.value = state.endDate || '';
 
       if (isAdmin) {
         btn.innerHTML = `<i class="fa-solid fa-lock-open"></i> Admin`;
@@ -700,12 +730,16 @@
         state.biennio = data.biennio || [];
         state.triennio = data.triennio || [];
         state.corsi = data.corsi || {};
+        state.corsiCatalogo = Array.isArray(data.corsiCatalogo) ? data.corsiCatalogo : migrateLegacyCourses(state.corsi);
         state.allday = data.allday || {};
         if (data.giorniNomi) state.giorniNomi = data.giorniNomi;
         if (data.targetDate) state.targetDate = data.targetDate;
-        
+        if (data.endDate) state.endDate = data.endDate;
         const dateInput = document.getElementById('admin-target-date');
+        const endDateInput = document.getElementById('admin-end-date');
         if (dateInput) dateInput.value = state.targetDate;
+        if (endDateInput) endDateInput.value = state.endDate || '';
+        updateCountdown();
       } else {
         saveDataSilent();
       }
@@ -717,9 +751,11 @@
         biennio: state.biennio, 
         triennio: state.triennio,
         corsi: state.corsi,
+        corsiCatalogo: state.corsiCatalogo,
         allday: state.allday,
         giorniNomi: state.giorniNomi,
-        targetDate: state.targetDate
+        targetDate: state.targetDate,
+        endDate: state.endDate || ""
       });
     }
 
@@ -741,6 +777,7 @@
     window.updateDayName = function(day, newName) {
       if (!isAdmin) return;
       state.giorniNomi[day] = newName;
+      renderCorsi();
     };
 
     function populateSelects() {
@@ -791,7 +828,7 @@
       const data = calculateStandings(teams, matches);
       const tbody = document.getElementById(containerId);
       if (!tbody) return;
-      
+
       tbody.innerHTML = data.map((t, idx) => {
         const oldPos = previousStandings[typeKey][t.name];
         const isUpdated = oldPos !== undefined && oldPos !== idx;
@@ -868,6 +905,93 @@
       renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
     };
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    function migrateLegacyCourses(oldCourses) {
+      const catalog = [];
+      const grouped = new Map();
+      Object.entries(oldCourses || {}).forEach(([dayKey, slots]) => {
+        const day = Number(String(dayKey).replace('day_', ''));
+        Object.entries(slots || {}).forEach(([slot, activities]) => {
+          (activities || []).forEach(item => {
+            const signature = JSON.stringify({title:item.title||'',room:item.room||'',prof:item.prof||'',desc:item.desc||'',secret:!!item.secret});
+            let course = grouped.get(signature);
+            if (!course) {
+              course = {id:'c_'+Math.random().toString(36).slice(2,10),title:item.title||'',room:item.room||'',prof:item.prof||'',desc:item.desc||'',secret:!!item.secret,schedule:[]};
+              grouped.set(signature, course); catalog.push(course);
+            }
+            if (Number.isInteger(day) && !course.schedule.some(x => x.day===day && x.slot===Number(slot))) course.schedule.push({day,slot:Number(slot)});
+          });
+        });
+      });
+      return catalog;
+    }
+
+    function renderCourseAdmin() {
+      const panel = document.getElementById('course-admin-panel');
+      if (!panel) return;
+      if (!isAdmin) { panel.innerHTML=''; panel.classList.remove('admin-visible'); return; }
+      panel.classList.add('admin-visible');
+      let html = `<h3 style="margin-bottom:.8rem;">Gestione corsi</h3>
+        <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem;">Crea ogni corso una sola volta e seleziona tutti i giorni e gli orari in cui deve comparire. Le modifiche a titolo, aula e docente si applicano a tutte le date selezionate.</p>
+        <button class="btn-action" onclick="addCatalogCourse()"><i class="fa-solid fa-plus"></i> Crea nuovo corso</button>`;
+      if (!state.corsiCatalogo.length) html += `<p style="color:var(--text-muted);margin-top:.8rem;">Non hai ancora inserito corsi.</p>`;
+      state.corsiCatalogo.forEach(course => {
+        const id = escapeHtml(course.id);
+        html += `<div class="course-admin-card">
+          <div class="form-grid">
+            <div class="form-group"><label>Nome corso</label><input class="form-control" value="${escapeHtml(course.title)}" onchange="updateCatalogField('${id}','title',this.value)"></div>
+            <div class="form-group"><label>Aula / luogo</label><input class="form-control" value="${escapeHtml(course.room)}" onchange="updateCatalogField('${id}','room',this.value)"></div>
+            <div class="form-group"><label>Docente / referente</label><input class="form-control" value="${escapeHtml(course.prof)}" onchange="updateCatalogField('${id}','prof',this.value)"></div>
+          </div>
+          <div class="form-group"><label>Descrizione</label><textarea class="form-control" onchange="updateCatalogField('${id}','desc',this.value)">${escapeHtml(course.desc)}</textarea></div>
+          <label class="day-check" style="margin:.7rem 0;color:var(--accent-gold);"><input type="checkbox" ${course.secret?'checked':''} onchange="updateCatalogField('${id}','secret',this.checked)"> Attività riservata (visibile solo admin)</label>
+          <strong style="font-size:.85rem;">Giorni e orari</strong>
+          <div class="day-checks">${[1,2,3,4,5].map(day => {
+            const entry = (course.schedule||[]).find(x=>x.day===day);
+            return `<div style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;">
+              <label class="day-check"><input type="checkbox" ${entry?'checked':''} onchange="toggleCourseDay('${id}',${day},this.checked)">${escapeHtml(state.giorniNomi[day]||('Giorno '+day))}</label>
+              ${entry?`<select class="form-control" style="padding:.35rem;max-width:145px;" onchange="setCourseSlot('${id}',${day},this.value)">${timeSlots.map((t,i)=>`<option value="${i}" ${entry.slot===i?'selected':''}>${t}</option>`).join('')}</select>`:''}
+            </div>`;
+          }).join('')}</div>
+          <button class="btn-action btn-delete" style="font-size:.8rem;" onclick="deleteCatalogCourse('${id}')"><i class="fa-solid fa-trash"></i> Elimina corso</button>
+        </div>`;
+      });
+      panel.innerHTML = html;
+    }
+
+    window.addCatalogCourse = function() {
+      if (!isAdmin) return;
+      state.corsiCatalogo.push({id:'c_'+Math.random().toString(36).slice(2,10),title:'',room:'',prof:'',desc:'',secret:false,schedule:[]});
+      renderAll();
+    };
+    window.updateCatalogField = function(id,field,value) {
+      if (!isAdmin) return;
+      const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
+      course[field]=value;
+      renderCorsi();
+    };
+    window.toggleCourseDay = function(id,day,checked) {
+      if (!isAdmin) return;
+      const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
+      course.schedule=course.schedule||[];
+      if(checked) { if(!course.schedule.some(x=>x.day===day)) course.schedule.push({day,slot:0}); }
+      else course.schedule=course.schedule.filter(x=>x.day!==day);
+      renderAll();
+    };
+    window.setCourseSlot = function(id,day,slot) {
+      if (!isAdmin) return;
+      const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
+      const entry=course.schedule.find(x=>x.day===day); if(entry) entry.slot=Number(slot);
+      renderCorsi();
+    };
+    window.deleteCatalogCourse = function(id) {
+      if (!isAdmin || !confirm('Vuoi eliminare questo corso da tutti i giorni?')) return;
+      state.corsiCatalogo=state.corsiCatalogo.filter(c=>c.id!==id); renderAll();
+    };
+
     function renderDaySelector() {
       const container = document.getElementById('day-selector-container');
       if (!container) return;
@@ -876,139 +1000,73 @@
         const name = state.giorniNomi[d] || `Giorno ${d}`;
         const activeClass = state.currentDay === d ? 'active' : '';
         if (isAdmin) {
-          html += `
-            <div style="display:flex; flex-direction:column; align-items:center; gap:0.3rem;">
-              <input type="text" class="form-control" style="width:120px; text-align:center; font-weight:bold;" value="${name}" onchange="updateDayName(${d}, this.value)">
-              <button class="day-btn ${activeClass}" style="width:100%; padding:0.4rem;" onclick="selectDay(${d})">Seleziona</button>
-            </div>
-          `;
-        } else {
-          html += `<button class="day-btn ${activeClass}" onclick="selectDay(${d})">${name}</button>`;
-        }
+          html += `<div style="display:flex;flex-direction:column;align-items:center;gap:.3rem;">
+            <input type="text" class="form-control" style="width:120px;text-align:center;font-weight:bold;" value="${escapeHtml(name)}" onchange="updateDayName(${d},this.value)">
+            <button class="day-btn ${activeClass}" style="width:100%;padding:.4rem;" onclick="selectDay(${d})">Seleziona</button></div>`;
+        } else html += `<button class="day-btn ${activeClass}" onclick="selectDay(${d})">${escapeHtml(name)}</button>`;
       }
-      container.innerHTML = html;
+      container.innerHTML=html;
     }
 
     function renderCorsi() {
+      renderCourseAdmin();
       renderDaySelector();
-      
-      const dayKey = `day_${state.currentDay}`;
-      const allDayContainer = document.getElementById('all-day-container');
-      const allDayEvents = state.allday[dayKey] || [];
-      const visibleAllDayEvents = allDayEvents.filter(ev => isAdmin || !ev.secret);
-
-      if (allDayContainer) {
-        if (visibleAllDayEvents.length > 0 || isAdmin) {
-          let allDayHtml = `<h3 style="font-size:1.1rem; margin-bottom:0.6rem; color:var(--accent-gold);"><i class="fa-solid fa-star"></i> Eventi Speciali</h3>`;
-          
-          visibleAllDayEvents.forEach((item) => {
-            const originalIdx = allDayEvents.indexOf(item);
-            const secretBadge = item.secret ? `<span class="secret-badge"><i class="fa-solid fa-eye-slash"></i> Segreto</span>` : '';
-            
-            if (!isAdmin) {
-              allDayHtml += `
-                <div class="course-item-box ${item.secret ? 'secret-item' : ''}">
-                  <div class="course-display-title">${item.title || 'Evento'}</div>
-                  <div class="course-display-info">
-                    <span><i class="fa-solid fa-location-dot"></i> ${item.room || 'Zona non specificata'}</span>
-                    <span><i class="fa-solid fa-clock"></i> Tutto il giorno</span>
-                  </div>
-                  ${item.desc ? `<div class="course-display-desc">${item.desc}</div>` : ''}
-                </div>
-              `;
-            } else {
-              allDayHtml += `
-                <div class="course-item-box ${item.secret ? 'secret-item' : ''}">
-                  ${secretBadge}
-                  <input type="text" class="form-control" style="font-weight:bold; margin-bottom:0.3rem;" placeholder="Titolo Evento" value="${item.title || ''}" onchange="updateAllDayField(${originalIdx}, 'title', this.value)">
-                  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom:0.3rem;">
-                    <input type="text" class="form-control" placeholder="Posto / Aula" value="${item.room || ''}" onchange="updateAllDayField(${originalIdx}, 'room', this.value)">
-                    <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:var(--accent-gold); cursor:pointer;">
-                      <input type="checkbox" ${item.secret ? 'checked' : ''} onchange="updateAllDayField(${originalIdx}, 'secret', this.checked)"> 
-                      Segreto
-                    </label>
-                  </div>
-                  <textarea class="form-control" placeholder="Descrizione" style="margin-bottom:0.5rem;" onchange="updateAllDayField(${originalIdx}, 'desc', this.value)">${item.desc || ''}</textarea>
-                  <button class="btn-action btn-delete" style="padding:0.3rem 0.6rem; font-size:0.75rem; align-self:flex-start;" onclick="removeAllDayActivity(${originalIdx})"><i class="fa-solid fa-trash"></i> Elimina</button>
-                </div>
-              `;
-            }
+      const dayKey=`day_${state.currentDay}`;
+      const allDayContainer=document.getElementById('all-day-container');
+      const allDayEvents=state.allday[dayKey]||[];
+      const visibleAllDayEvents=allDayEvents.filter(ev=>isAdmin||!ev.secret);
+      if(allDayContainer) {
+        if(visibleAllDayEvents.length||isAdmin) {
+          let html=`<h3 style="font-size:1.1rem;margin-bottom:.6rem;color:var(--accent-gold);"><i class="fa-solid fa-star"></i> Eventi Speciali</h3>`;
+          visibleAllDayEvents.forEach(item=>{
+            const idx=allDayEvents.indexOf(item);
+            if(!isAdmin) html+=`<div class="course-item-box"><div class="course-display-title">${escapeHtml(item.title||'Evento')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(item.room||'Zona non specificata')}</span><span><i class="fa-solid fa-clock"></i> Tutto il giorno</span></div>${item.desc?`<div class="course-display-desc">${escapeHtml(item.desc)}</div>`:''}</div>`;
+            else html+=`<div class="course-item-box"><input class="form-control" placeholder="Titolo Evento" value="${escapeHtml(item.title)}" onchange="updateAllDayField(${idx},'title',this.value)"><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.3rem 0;"><input class="form-control" placeholder="Posto / Aula" value="${escapeHtml(item.room)}" onchange="updateAllDayField(${idx},'room',this.value)"><label class="day-check"><input type="checkbox" ${item.secret?'checked':''} onchange="updateAllDayField(${idx},'secret',this.checked)"> Segreto</label></div><textarea class="form-control" placeholder="Descrizione" onchange="updateAllDayField(${idx},'desc',this.value)">${escapeHtml(item.desc)}</textarea><button class="btn-action btn-delete" style="margin-top:.4rem;" onclick="removeAllDayActivity(${idx})">Elimina</button></div>`;
           });
-
-          if (isAdmin) {
-            allDayHtml += `<button class="btn-action" style="font-size:0.8rem; padding:0.4rem 0.7rem;" onclick="addAllDayActivity()"><i class="fa-solid fa-plus"></i> Aggiungi evento</button>`;
-          }
-
-          allDayContainer.innerHTML = allDayHtml;
-        } else {
-          allDayContainer.innerHTML = '';
-        }
+          if(isAdmin) html+=`<button class="btn-action" onclick="addAllDayActivity()"><i class="fa-solid fa-plus"></i> Aggiungi evento</button>`;
+          allDayContainer.innerHTML=html;
+        } else allDayContainer.innerHTML='';
       }
-
-      const container = document.getElementById('slots-container');
-      if (!container) return;
-      const slotData = state.corsi[dayKey] || {};
-
-      container.innerHTML = timeSlots.map((slot, slotIdx) => {
-        let activities = slotData[slotIdx] || [];
-        activities = activities.filter(item => isAdmin || !item.secret);
-
-        let activitiesHtml = '';
-        if (activities.length === 0 && !isAdmin) {
-          activitiesHtml = `<p style="color:var(--text-muted); font-size:0.85rem;">Nessuna attività.</p>`;
-        } else {
-          const rawActivities = slotData[slotIdx] || [];
-          activitiesHtml = rawActivities.map((item, actIdx) => {
-            if (!isAdmin && item.secret) return '';
-
-            if (!isAdmin) {
-              return `
-                <div class="course-item-box">
-                  <div class="course-display-title">${item.title || 'Attività'}</div>
-                  <div class="course-display-info">
-                    <span><i class="fa-solid fa-location-dot"></i> ${item.room || 'Aula non specificata'}</span>
-                    <span><i class="fa-solid fa-chalkboard-user"></i> ${item.prof || 'Prof. non specificato'}</span>
-                  </div>
-                  ${item.desc ? `<div class="course-display-desc">${item.desc}</div>` : ''}
-                </div>
-              `;
-            } else {
-              const secretBadge = item.secret ? `<span class="secret-badge"><i class="fa-solid fa-eye-slash"></i> Segreto</span>` : '';
-              return `
-                <div class="course-item-box ${item.secret ? 'secret-item' : ''}">
-                  ${secretBadge}
-                  <input type="text" class="form-control" style="font-weight:bold; margin-bottom:0.3rem;" placeholder="Titolo" value="${item.title || ''}" onchange="updateCorsoField(${slotIdx}, ${actIdx}, 'title', this.value)">
-                  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-bottom:0.3rem;">
-                    <input type="text" class="form-control" placeholder="Aula" value="${item.room || ''}" onchange="updateCorsoField(${slotIdx}, ${actIdx}, 'room', this.value)">
-                    <input type="text" class="form-control" placeholder="Prof" value="${item.prof || ''}" onchange="updateCorsoField(${slotIdx}, ${actIdx}, 'prof', this.value)">
-                  </div>
-                  <div style="margin-bottom:0.4rem;">
-                    <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:var(--accent-gold); cursor:pointer;">
-                      <input type="checkbox" ${item.secret ? 'checked' : ''} onchange="updateCorsoField(${slotIdx}, ${actIdx}, 'secret', this.checked)"> 
-                      Segreto
-                    </label>
-                  </div>
-                  <textarea class="form-control" placeholder="Descrizione" style="margin-bottom:0.4rem;" onchange="updateCorsoField(${slotIdx}, ${actIdx}, 'desc', this.value)">${item.desc || ''}</textarea>
-                  <button class="btn-action btn-delete" style="padding:0.3rem 0.6rem; font-size:0.75rem; align-self:flex-start;" onclick="removeCorsoActivity(${slotIdx}, ${actIdx})"><i class="fa-solid fa-trash"></i> Elimina</button>
-                </div>
-              `;
-            }
-          }).join('');
-        }
-
-        let addBtnHtml = isAdmin ? `<button class="btn-action" style="margin-top:0.4rem; font-size:0.8rem; padding:0.4rem 0.7rem;" onclick="addCorsoActivity(${slotIdx})"><i class="fa-solid fa-plus"></i> Aggiungi</button>` : '';
-
-        return `
-          <div class="slot-card">
-            <div class="slot-header"><span class="slot-time"><i class="fa-regular fa-clock"></i> ${slot}</span></div>
-            <div class="course-content">
-              ${activitiesHtml}
-              ${addBtnHtml}
-            </div>
-          </div>
-        `;
+      const container=document.getElementById('slots-container'); if(!container)return;
+      container.innerHTML=timeSlots.map((slot,slotIdx)=>{
+        const activities=state.corsiCatalogo.filter(c=>(c.schedule||[]).some(x=>x.day===state.currentDay&&x.slot===slotIdx)&&(isAdmin||!c.secret));
+        const legacy=(state.corsi[dayKey]||{})[slotIdx]||[];
+        let activityHtml=activities.map(course=>{
+          const id=escapeHtml(course.id);
+          if(isAdmin) return `<div class="course-item-box ${course.secret?'secret-item':''}"><div class="course-display-title">${escapeHtml(course.title||'Corso da completare')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula da definire')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente da definire')}</span></div><p class="course-display-desc">Gestiscilo dal pannello qui sopra.</p></div>`;
+          return `<div class="course-item-box"><div class="course-display-title">${escapeHtml(course.title||'Attività')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula non specificata')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente non specificato')}</span></div>${course.desc?`<div class="course-display-desc">${escapeHtml(course.desc)}</div>`:''}<button class="signup-btn" onclick="openSignupModal('${id}',${state.currentDay},${slotIdx})">Iscriviti al corso</button></div>`;
+        }).join('');
+        // Le attività già presenti nel vecchio archivio restano visibili durante la migrazione.
+        if(!state.corsiCatalogo.length && legacy.length) activityHtml+=legacy.filter(x=>isAdmin||!x.secret).map(x=>`<div class="course-item-box"><div class="course-display-title">${escapeHtml(x.title||'Attività')}</div><div class="course-display-info">${escapeHtml(x.room||'Aula non specificata')} · ${escapeHtml(x.prof||'')}</div>${x.desc?`<div class="course-display-desc">${escapeHtml(x.desc)}</div>`:''}</div>`).join('');
+        if(!activityHtml) activityHtml=`<p style="color:var(--text-muted);font-size:.85rem;">Nessuna attività.</p>`;
+        return `<div class="slot-card"><div class="slot-header"><span class="slot-time"><i class="fa-regular fa-clock"></i> ${slot}</span></div><div class="course-content">${activityHtml}</div></div>`;
       }).join('');
     }
+
+    window.openSignupModal = function(courseId,day,slot) {
+      const course=state.corsiCatalogo.find(c=>c.id===courseId); if(!course)return;
+      pendingSignup={courseId,day,slot};
+      document.getElementById('signup-course-info').textContent=`${course.title} · ${state.giorniNomi[day]||('Giorno '+day)} · ${timeSlots[slot]}`;
+      document.getElementById('signup-status').textContent='';
+      document.getElementById('signup-modal').classList.add('open');
+    };
+    window.closeSignupModal = function(){document.getElementById('signup-modal').classList.remove('open');pendingSignup=null;};
+    window.submitCourseSignup = async function() {
+      if(!pendingSignup)return;
+      const name=document.getElementById('signup-name').value.trim();
+      const surname=document.getElementById('signup-surname').value.trim();
+      const studentClass=document.getElementById('signup-class').value.trim().toUpperCase();
+      const course=state.corsiCatalogo.find(c=>c.id===pendingSignup.courseId);
+      const status=document.getElementById('signup-status');
+      if(!name||!surname||!studentClass){status.textContent='Compila tutti i campi.';return;}
+      if(APPS_SCRIPT_URL.startsWith('INSERISCI_')){status.textContent='Modulo non ancora collegato: l’amministratore deve configurare Google Sheets.';return;}
+      const payload=new URLSearchParams({name,surname,studentClass,course:course?.title||'',day:state.giorniNomi[pendingSignup.day]||('Giorno '+pendingSignup.day),time:timeSlots[pendingSignup.slot],createdAt:new Date().toISOString()});
+      try {
+        await fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:payload.toString()});
+        status.textContent='Richiesta di iscrizione inviata. La registrazione comparirà nel foglio degli organizzatori.';
+        setTimeout(closeSignupModal,1800);
+      } catch(err) { status.textContent='Invio non riuscito. Riprova tra poco.'; }
+    };
 
     window.addAllDayActivity = function() {
       if (!isAdmin) return;
