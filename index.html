@@ -1,1147 +1,348 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NOI OLTRE - Cogestione Polo Tecnologico</title>
-
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg-dark: #0b0f19;
-      --card-bg: rgba(22, 30, 46, 0.75);
-      --card-border: rgba(255, 255, 255, 0.1);
-      --accent-green: #10b981;
-      --accent-red: #ef4444;
-      --accent-gold: #f59e0b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      min-height: 100vh;
-      background-image: 
-        radial-gradient(circle at 10% 20%, rgba(16, 185, 129, 0.15) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.15) 0%, transparent 40%);
-      background-attachment: fixed;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    .bg-glow-1, .bg-glow-2 {
-      position: absolute;
-      width: 350px;
-      height: 350px;
-      border-radius: 50%;
-      filter: blur(100px);
-      z-index: -1;
-      pointer-events: none;
-      animation: floatGlow 8s infinite alternate ease-in-out;
-    }
-    .bg-glow-1 { top: 15%; left: -50px; background: rgba(16, 185, 129, 0.25); }
-    .bg-glow-2 { bottom: 10%; right: -50px; background: rgba(239, 68, 68, 0.25); animation-delay: -4s; }
-
-    @keyframes floatGlow {
-      0% { transform: translateY(0) scale(1); }
-      100% { transform: translateY(-40px) scale(1.15); }
-    }
-
-    header {
-      padding: 1.2rem 1.5rem;
-      background: rgba(11, 15, 25, 0.9);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--card-border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-
-    .brand { display: flex; align-items: center; gap: 0.8rem; cursor: pointer; }
-
-    .brand-logo-img {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      object-fit: cover;
-      box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
-    }
-
-    .brand-title {
-      font-weight: 900;
-      font-size: 1.4rem;
-      letter-spacing: 1px;
-      background: linear-gradient(135deg, #ffffff 0%, #a5f3fc 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .header-right { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
-    nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-
-    .nav-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-muted);
-      padding: 0.5rem 1rem;
-      border-radius: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .nav-btn:active { transform: scale(0.95); }
-    .nav-btn:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
-    .nav-btn.active { color: #fff; background: rgba(16, 185, 129, 0.2); border-color: var(--accent-green); box-shadow: 0 0 12px rgba(16, 185, 129, 0.3); }
-
-    .admin-controls { display: flex; gap: 0.5rem; align-items: center; }
-
-    .admin-toggle-btn {
-      background: rgba(245, 158, 11, 0.15);
-      border: 1px solid var(--accent-gold);
-      color: var(--accent-gold);
-      padding: 0.5rem 1rem;
-      border-radius: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-    .admin-toggle-btn:active { transform: scale(0.95); }
-    .admin-toggle-btn.logged-in { background: rgba(16, 185, 129, 0.2); border-color: var(--accent-green); color: var(--accent-green); }
-
-    .save-cloud-btn {
-      background: var(--accent-green);
-      border: none;
-      color: #fff;
-      padding: 0.5rem 1rem;
-      border-radius: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      gap: 0.4rem;
-      box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
-      animation: pulseBtn 2s infinite;
-    }
-    .save-cloud-btn:active { transform: scale(0.95); }
-    .save-cloud-btn.admin-visible { display: flex; }
-
-    @keyframes pulseBtn {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.03); }
-      100% { transform: scale(1); }
-    }
-
-    .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem; }
-    .page { display: none; opacity: 0; transform: translateY(12px); transition: opacity 0.3s ease, transform 0.3s ease; }
-    .page.active { display: block; opacity: 1; transform: translateY(0); }
-
-    .hero {
-      text-align: center;
-      padding: 2.5rem 1.5rem;
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-      margin-bottom: 2rem;
-      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
-      position: relative;
-      overflow: hidden;
-      backdrop-filter: blur(10px);
-    }
-
-    .hero-logo-large {
-      width: 120px;
-      height: 120px;
-      border-radius: 50%;
-      object-fit: cover;
-      margin-bottom: 1rem;
-      box-shadow: 0 0 30px rgba(16, 185, 129, 0.5);
-      animation: logoPulse 4s infinite ease-in-out;
-    }
-
-    @keyframes logoPulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(16, 185, 129, 0.4); }
-      50% { transform: scale(1.04); box-shadow: 0 0 45px rgba(16, 185, 129, 0.7); }
-    }
-
-    .hero-quote {
-      font-size: 1.15rem;
-      line-height: 1.6;
-      max-width: 750px;
-      margin: 0 auto;
-      color: #e2e8f0;
-      font-style: italic;
-      font-weight: 300;
-    }
-
-    .countdown-section {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 20px;
-      padding: 2rem 1.5rem;
-      margin-bottom: 2rem;
-      text-align: center;
-      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
-      backdrop-filter: blur(10px);
-    }
-
-    .countdown-title {
-      font-size: 1.1rem;
-      color: var(--accent-gold);
-      text-transform: uppercase;
-      font-weight: 700;
-      letter-spacing: 2px;
-      margin-bottom: 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.6rem;
-    }
-
-    .countdown-container {
-      display: flex;
-      justify-content: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-
-    .countdown-box {
-      background: rgba(0, 0, 0, 0.4);
-      border: 1px solid var(--card-border);
-      border-radius: 16px;
-      padding: 1rem 1.4rem;
-      min-width: 85px;
-      text-align: center;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
-      transition: transform 0.3s ease;
-    }
-    .countdown-box:hover {
-      transform: translateY(-3px);
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-
-    .countdown-number {
-      font-size: 2rem;
-      font-weight: 900;
-      color: var(--accent-gold);
-      line-height: 1;
-    }
-
-    .countdown-label {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      margin-top: 0.4rem;
-      font-weight: 600;
-      letter-spacing: 1px;
-    }
-
-    .social-section-title {
-      text-align: center;
-      font-size: 1rem;
-      color: var(--text-muted);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 1.2rem;
-      font-weight: 700;
-    }
-
-    .social-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 1.2rem;
-      max-width: 1000px;
-      margin: 0 auto;
-    }
-
-    .social-card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 18px;
-      padding: 1.5rem;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      text-decoration: none;
-      color: var(--text-main);
-      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-      position: relative;
-      overflow: hidden;
-      backdrop-filter: blur(8px);
-    }
-
-    .social-card:active { transform: scale(0.97); }
-
-    .social-icon-wrapper {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.6rem;
-      transition: transform 0.3s ease;
-    }
-
-    .social-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 12px 25px rgba(0,0,0,0.4);
-    }
-    .social-card:hover .social-icon-wrapper { transform: scale(1.1) rotate(-5deg); }
-
-    .social-card.instagram:hover { border-color: #e1306c; }
-    .social-card.instagram .social-icon-wrapper { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #fff; }
-
-    .social-card.tiktok:hover { border-color: #00f2fe; }
-    .social-card.tiktok .social-icon-wrapper { background: #000; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
-
-    .social-card.school:hover { border-color: #3b82f6; }
-    .social-card.school .social-icon-wrapper { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; }
-
-    .social-info h4 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.1rem; }
-    .social-info p { font-size: 0.8rem; color: var(--text-muted); }
-    .social-arrow { margin-left: auto; color: var(--text-muted); font-size: 1rem; transition: transform 0.3s ease; }
-    .social-card:hover .social-arrow { transform: translateX(4px); color: #fff; }
-
-    .day-selector { display: flex; justify-content: center; gap: 0.6rem; margin-bottom: 1.8rem; flex-wrap: wrap; align-items: center; }
-    .day-btn {
-      background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-muted);
-      padding: 0.7rem 1.2rem; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.25s ease;
-    }
-    .day-btn:active { transform: scale(0.95); }
-    .day-btn.active, .day-btn:hover { background: var(--accent-green); color: #fff; border-color: var(--accent-green); }
-
-    .slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; }
-    .slot-card { 
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 1.2rem; 
-      display: flex; flex-direction: column; gap: 1rem; transition: transform 0.3s ease, border-color 0.3s ease;
-      animation: fadeInUp 0.4s ease both;
-    }
-    .slot-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.2); }
-    .slot-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.7rem; }
-    .slot-time { font-weight: 700; color: var(--accent-gold); font-size: 1rem; }
-
-    .course-item-box { 
-      background: rgba(0,0,0,0.25); border: 1px solid var(--card-border); border-radius: 12px; padding: 0.9rem; margin-bottom: 0.8rem; 
-      display: flex; flex-direction: column; gap: 0.5rem; transition: all 0.3s ease; position: relative;
-      animation: fadeInUp 0.4s ease both;
-    }
-    .course-item-box.secret-item { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.05); }
-    .course-item-box:hover { border-color: var(--accent-green); transform: translateX(2px); }
-    .secret-badge { position: absolute; top: 8px; right: 8px; background: rgba(245, 158, 11, 0.2); color: var(--accent-gold); font-size: 0.65rem; padding: 2px 6px; border-radius: 6px; font-weight: 700; border: 1px solid var(--accent-gold); }
-
-    .course-display-title { font-size: 1.05rem; font-weight: 700; color: #fff; }
-    .course-display-info { font-size: 0.85rem; color: var(--accent-gold); display: flex; gap: 0.8rem; flex-wrap: wrap; }
-    .course-display-desc { font-size: 0.85rem; color: var(--text-muted); }
-
-    .section-title { font-size: 1.6rem; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.6rem; }
-    .table-container { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; overflow-x: auto; margin-bottom: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 0.9rem 1rem; border-bottom: 1px solid var(--card-border); transition: background 0.2s ease; }
-    th { background: rgba(255, 255, 255, 0.03); color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
-
-    tbody tr { animation: fadeInUp 0.3s ease both; transition: background 0.3s ease; }
-    tbody tr.rank-updated { animation: rankFlash 1.2s ease; }
-    @keyframes rankFlash {
-      0% { background: rgba(245, 158, 11, 0.4); }
-      100% { background: transparent; }
-    }
-
-    tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
-    tr:last-child td { border-bottom: none; }
-    .team-name { font-weight: 700; color: #a5f3fc; }
-
-    .matches-list { display: grid; gap: 0.8rem; }
-    .match-card {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px;
-      padding: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap;
-      transition: all 0.3s ease;
-      animation: fadeInUp 0.4s ease both;
-    }
-    .match-card:hover { transform: translateY(-2px); border-color: rgba(16, 185, 129, 0.4); box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
-    .match-info-side { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.8rem; color: var(--accent-gold); font-weight: 600; }
-    .match-teams { display: flex; align-items: center; gap: 0.8rem; font-size: 1.05rem; font-weight: 700; flex-grow: 1; justify-content: center; }
-    .match-score-inputs { display: flex; align-items: center; gap: 0.4rem; }
-    .score-input {
-      width: 42px; height: 38px; background: rgba(0, 0, 0, 0.4); border: 1px solid var(--card-border);
-      border-radius: 8px; color: #fff; text-align: center; font-size: 1.05rem; font-weight: 700;
-      transition: border-color 0.3s ease;
-    }
-    .score-input:focus { outline: none; border-color: var(--accent-green); }
-    .btn-action { 
-      background: var(--accent-green); color: #fff; border: none; padding: 0.5rem 0.9rem; border-radius: 8px; font-weight: 600; cursor: pointer; 
-      transition: opacity 0.2s ease, transform 0.2s ease; 
-    }
-    .btn-action:active { transform: scale(0.95); }
-    .btn-action:hover { opacity: 0.9; }
-    .btn-delete { background: var(--accent-red); }
-
-    .form-container { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 1.2rem; margin-top: 1.2rem; display: none; }
-    .form-container.admin-visible { display: block; animation: fadeInUp 0.4s ease; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.8rem; margin-bottom: 0.8rem; }
-    .form-group { display: flex; flex-direction: column; gap: 0.3rem; }
-    .form-group label { font-size: 0.8rem; color: var(--text-muted); }
-    .form-control { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border); border-radius: 8px; padding: 0.6rem; color: #fff; font-size: 0.9rem; transition: border-color 0.3s ease; }
-    .form-control:focus { outline: none; border-color: var(--accent-green); }
-
-    .signup-btn { background: var(--accent-green); color:#fff; border:0; border-radius:8px; padding:.5rem .8rem; font-weight:700; cursor:pointer; margin-top:.4rem; align-self:flex-start; }
-    .signup-btn:disabled { opacity:.45; cursor:not-allowed; }
-    .course-admin-panel { margin: 1rem 0 1.5rem; }
-    .course-admin-card { background:rgba(0,0,0,.25); border:1px solid var(--card-border); border-radius:12px; padding:1rem; margin:.8rem 0; }
-    .day-checks { display:flex; flex-wrap:wrap; gap:.7rem; margin:.6rem 0; }
-    .day-check { display:flex; align-items:center; gap:.35rem; font-size:.85rem; color:var(--text-muted); }
-    .signup-modal { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.78); display:none; align-items:center; justify-content:center; padding:1rem; }
-    .signup-modal.open { display:flex; }
-    .signup-modal-content { width:min(440px,100%); background:#151e2e; border:1px solid var(--card-border); border-radius:16px; padding:1.3rem; box-shadow:0 20px 60px #000; }
-    .signup-modal-content .form-group { margin:.7rem 0; }
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
-
-  <meta name="theme-color" content="#0b0f19">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-</head>
-<body>
-
-  <div class="bg-glow-1"></div>
-  <div class="bg-glow-2"></div>
-
-  <header>
-    <div class="brand" onclick="showPage('home')">
-      <img src="IMG_1149.JPG" alt="NOI OLTRE Logo" class="brand-logo-img">
-      <div class="brand-title">NOI OLTRE</div>
-    </div>
-    <div class="header-right">
-      <nav>
-        <button class="nav-btn active" onclick="showPage('home')"><i class="fa-solid fa-house"></i> Home</button>
-        <button class="nav-btn" onclick="showPage('biennio')"><i class="fa-solid fa-trophy"></i> Biennio</button>
-        <button class="nav-btn" onclick="showPage('triennio')"><i class="fa-solid fa-award"></i> Triennio</button>
-        <button class="nav-btn" onclick="showPage('corsi')"><i class="fa-solid fa-calendar-days"></i> Corsi</button>
-      </nav>
-      <div class="admin-controls">
-        <button id="save-cloud-btn" class="save-cloud-btn" onclick="manualSaveData()"><i class="fa-solid fa-cloud-arrow-up"></i> Salva</button>
-        <button id="admin-btn" class="admin-toggle-btn" onclick="toggleAdmin()"><i class="fa-solid fa-lock"></i> Admin</button>
-      </div>
-    </div>
-  </header>
-
-  <div class="container">
-
-    <!-- HOME PAGE -->
-    <div id="page-home" class="page active">
-      <div class="hero">
-        <img src="IMG_1149.JPG" alt="NOI OLTRE Logo" class="hero-logo-large">
-        <p class="hero-quote">
-          "Mettici la passione, fai la differenza. La cogestione è il nostro momento per fare squadra e andare Oltre."
-        </p>
-      </div>
-
-      <!-- SEZIONE COUNTDOWN SEPARATA -->
-      <div class="countdown-section">
-        <div class="countdown-title"><i class="fa-solid fa-stopwatch"></i> Inizio Cogestione</div>
-        <div class="countdown-container">
-          <div class="countdown-box"><div id="cd-days" class="countdown-number">00</div><div class="countdown-label">Giorni</div></div>
-          <div class="countdown-box"><div id="cd-hours" class="countdown-number">00</div><div class="countdown-label">Ore</div></div>
-          <div class="countdown-box"><div id="cd-mins" class="countdown-number">00</div><div class="countdown-label">Minuti</div></div>
-          <div class="countdown-box"><div id="cd-secs" class="countdown-number">00</div><div class="countdown-label">Secondi</div></div>
-        </div>
-      </div>
-
-      <!-- FORM ADMIN PER MODIFICARE LA DATA DEL COUNTDOWN -->
-      <div id="form-countdown-box" class="form-container">
-        <h3>Modifica Data Inizio Cogestione</h3>
-        <div class="form-grid">
-          <div class="form-group" style="grid-column: 1 / -1;">
-            <label>Data e Ora Inizio Evento</label>
-            <input type="datetime-local" id="admin-target-date" class="form-control" onchange="updateTargetDate(this.value)">
-          </div>
-          <div class="form-group" style="grid-column: 1 / -1;">
-            <label>Data e Ora Fine Cogestione (per nascondere il countdown)</label>
-            <input type="datetime-local" id="admin-end-date" class="form-control" onchange="updateEndDate(this.value)">
-          </div>
-        </div>
-        <p style="font-size: 0.8rem; color: var(--accent-gold); margin-top: 0.5rem;">Ricordati di cliccare su "Salva" in alto per rendere effettiva la modifica per tutti!</p>
-      </div>
-
-      <div class="social-section-title">I Nostri Canali Ufficiali</div>
-
-      <div class="social-cards">
-        <a href="https://www.instagram.com/noi__oltre?utm_source=ig_web_button_share_sheet&cplk=ZDNlZDc0MzIxNw==" target="_blank" class="social-card instagram">
-          <div class="social-icon-wrapper"><i class="fa-brands fa-instagram"></i></div>
-          <div class="social-info"><h4>Instagram</h4><p>@noi__oltre</p></div>
-          <i class="fa-solid fa-arrow-right social-arrow"></i>
-        </a>
-
-        <a href="https://www.tiktok.com/@noi_oltre?is_from_webapp=1&sender_device=pc" target="_blank" class="social-card tiktok">
-          <div class="social-icon-wrapper"><i class="fa-brands fa-tiktok"></i></div>
-          <div class="social-info"><h4>TikTok</h4><p>@noi_oltre</p></div>
-          <i class="fa-solid fa-arrow-right social-arrow"></i>
-        </a>
-
-        <a href="https://www.iistommasosalvini.edu.it/" target="_blank" class="social-card school">
-          <div class="social-icon-wrapper"><i class="fa-solid fa-school"></i></div>
-          <div class="social-info"><h4>Sito Scuola</h4><p>IIS Tommaso Salvini</p></div>
-          <i class="fa-solid fa-arrow-right social-arrow"></i>
-        </a>
-      </div>
-    </div>
-
-    <!-- BIENNIO PAGE -->
-    <div id="page-biennio" class="page">
-      <h2 class="section-title"><i class="fa-solid fa-trophy"></i> Classifica Biennio</h2>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>Squadra</th><th>PT</th><th>PG</th><th>V</th><th>P</th><th>S</th><th>GF</th><th>GS</th><th>DR</th>
-            </tr>
-          </thead>
-          <tbody id="table-biennio"></tbody>
-        </table>
-      </div>
-
-      <h2 class="section-title"><i class="fa-solid fa-calendar"></i> Partite Biennio</h2>
-      <div id="matches-biennio" class="matches-list"></div>
-
-      <div id="form-biennio-box" class="form-container">
-        <h3>Programma Nuova Partita</h3>
-        <div class="form-grid">
-          <div class="form-group"><label>Squadra Casa</label><select id="biennio-home" class="form-control"></select></div>
-          <div class="form-group"><label>Squadra Trasferta</label><select id="biennio-away" class="form-control"></select></div>
-          <div class="form-group"><label>Seleziona Giorno</label><input type="date" id="biennio-date" class="form-control"></div>
-          <div class="form-group"><label>Orario</label><input type="text" id="biennio-time" class="form-control" placeholder="Es. 10:00"></div>
-        </div>
-        <button class="btn-action" onclick="addMatch('biennio')">Aggiungi Partita</button>
-      </div>
-    </div>
-
-    <!-- TRIENNIO PAGE -->
-    <div id="page-triennio" class="page">
-      <h2 class="section-title"><i class="fa-solid fa-award"></i> Classifica Triennio</h2>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th><th>Squadra</th><th>PT</th><th>PG</th><th>V</th><th>P</th><th>S</th><th>GF</th><th>GS</th><th>DR</th>
-            </tr>
-          </thead>
-          <tbody id="table-triennio"></tbody>
-        </table>
-      </div>
-
-      <h2 class="section-title"><i class="fa-solid fa-calendar"></i> Partite Triennio</h2>
-      <div id="matches-triennio" class="matches-list"></div>
-
-      <div id="form-triennio-box" class="form-container">
-        <h3>Programma Nuova Partita</h3>
-        <div class="form-grid">
-          <div class="form-group"><label>Squadra Casa</label><select id="triennio-home" class="form-control"></select></div>
-          <div class="form-group"><label>Squadra Trasferta</label><select id="triennio-away" class="form-control"></select></div>
-          <div class="form-group"><label>Seleziona Giorno</label><input type="date" id="triennio-date" class="form-control"></div>
-          <div class="form-group"><label>Orario</label><input type="text" id="triennio-time" class="form-control" placeholder="Es. 11:30"></div>
-        </div>
-        <button class="btn-action" onclick="addMatch('triennio')">Aggiungi Partita</button>
-      </div>
-    </div>
-
-    <!-- CORSI PAGE -->
-    <div id="page-corsi" class="page">
-      <h2 class="section-title"><i class="fa-solid fa-graduation-cap"></i> Programma Corsi</h2>
-      <div id="course-admin-panel" class="course-admin-panel form-container"></div>
-      <div id="day-selector-container" class="day-selector"></div>
-
-      <div id="all-day-container" style="margin-bottom: 1.5rem;"></div>
-
-      <div id="slots-container" class="slots-grid"></div>
-    </div>
-
-  </div>
-
-  <div id="signup-modal" class="signup-modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
-    <div class="signup-modal-content">
-      <h3 id="signup-title" style="margin-bottom:.8rem;">Iscrizione al corso</h3>
-      <p id="signup-course-info" style="color:var(--accent-gold);font-size:.9rem;margin-bottom:.8rem;"></p>
-      <div class="form-group"><label>Nome</label><input id="signup-name" class="form-control" maxlength="60" autocomplete="given-name"></div>
-      <div class="form-group"><label>Cognome</label><input id="signup-surname" class="form-control" maxlength="60" autocomplete="family-name"></div>
-      <div class="form-group"><label>Classe (es. 4D)</label><input id="signup-class" class="form-control" maxlength="8" placeholder="Es. 4D"></div>
-      <div style="display:flex;gap:.6rem;margin-top:1rem;">
-        <button class="btn-action" onclick="submitCourseSignup()">Conferma iscrizione</button>
-        <button class="btn-action btn-delete" onclick="closeSignupModal()">Annulla</button>
-      </div>
-      <p id="signup-status" style="font-size:.8rem;color:var(--text-muted);margin-top:.7rem;"></p>
-    </div>
-  </div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDSEr-lge9gW1UdNdtytPaqOq6tiW7vZN4",
-      authDomain: "cogestione-polo-tecnologico.firebaseapp.com",
-      projectId: "cogestione-polo-tecnologico",
-      storageBucket: "cogestione-polo-tecnologico.firebasestorage.app",
-      messagingSenderId: "988177710470",
-      appId: "1:988177710470:web:d0e09a4b2e42ac4aed4007",
-      measurementId: "G-8T0LD2PMXE"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const teamsBiennio = ["1E", "1D", "1B", "1F", "2A", "2E", "2F", "2D", "2B"];
-    const teamsTriennio = ["3A", "3F", "3E", "3D", "3G", "3B", "4D", "4C", "4E", "4A", "4F", "5D", "5E", "5A", "5F"];
-    const timeSlots = ["08:00 - 09:00", "09:00 - 10:00", "10:00 - 11:00", "11:00 - 12:00"];
-
-    let state = { 
-      biennio: [], 
-      triennio: [], 
-      corsi: {},
-      corsiCatalogo: [],
-      allday: {}, 
-      giorniNomi: { 1: "Giorno 1", 2: "Giorno 2", 3: "Giorno 3", 4: "Mercoledì 22", 5: "Giorno 5" },
-      currentDay: 1,
-      targetDate: "2026-05-20T08:00",
-      endDate: ""
-    };
-
-    let previousStandings = { biennio: {}, triennio: {} };
-    let isAdmin = false;
-    const ADMIN_PASSWORD = "noioltre2026";
-    // Incolla qui l'URL della Web App di Google Apps Script dopo averla pubblicata.
-    const APPS_SCRIPT_URL = "INSERISCI_QUI_URL_GOOGLE_APPS_SCRIPT";
-    let pendingSignup = null;
-
-    // COUNTDOWN: si nasconde automaticamente dopo la data/ora di fine impostata dall'admin.
-    function updateCountdown() {
-      const section = document.querySelector('.countdown-section');
-      const now = Date.now();
-      const end = state.endDate ? new Date(state.endDate).getTime() : NaN;
-      if (section) section.style.display = (Number.isFinite(end) && now >= end) ? 'none' : '';
-      if (Number.isFinite(end) && now >= end) return;
-      const distance = new Date(state.targetDate).getTime() - now;
-      const safeDistance = Math.max(0, Number.isFinite(distance) ? distance : 0);
-      const values = [
-        Math.floor(safeDistance / 86400000),
-        Math.floor((safeDistance % 86400000) / 3600000),
-        Math.floor((safeDistance % 3600000) / 60000),
-        Math.floor((safeDistance % 60000) / 1000)
-      ];
-      ['cd-days','cd-hours','cd-mins','cd-secs'].forEach((id, i) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = String(values[i]).padStart(2, '0');
-      });
-    }
-    updateCountdown();
-    setInterval(updateCountdown, 1000);
-
-    window.updateTargetDate = function(val) {
-      if (!isAdmin) return;
-      state.targetDate = val;
-      updateCountdown();
-    };
-    window.updateEndDate = function(val) {
-      if (!isAdmin) return;
-      state.endDate = val;
-      updateCountdown();
-    };
-
-    window.showPage = function(pageId) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-
-      const targetPage = document.getElementById(`page-${pageId}`);
-      if (targetPage) {
-        targetPage.classList.add('active');
-      }
-
-      const activeNavBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick')?.includes(pageId));
-      if (activeNavBtn) {
-        activeNavBtn.classList.add('active');
-      }
-    };
-
-    window.toggleAdmin = function() {
-      if (!isAdmin) {
-        const pass = prompt("Inserisci la password Admin:");
-        if (pass === ADMIN_PASSWORD) {
-          isAdmin = true;
-          alert("Accesso Admin consentito!");
-        } else if (pass !== null) {
-          alert("Password errata!");
-          return;
-        }
-      } else {
-        isAdmin = false;
-        alert("Sei uscito dalla modalità Admin.");
-      }
-      updateAdminUI();
-    };
-
-    function updateAdminUI() {
-      const btn = document.getElementById('admin-btn');
-      const saveBtn = document.getElementById('save-cloud-btn');
-      const dateInput = document.getElementById('admin-target-date');
-      const endDateInput = document.getElementById('admin-end-date');
-      if (dateInput) dateInput.value = state.targetDate;
-      if (endDateInput) endDateInput.value = state.endDate || '';
-
-      if (isAdmin) {
-        btn.innerHTML = `<i class="fa-solid fa-lock-open"></i> Admin`;
-        btn.classList.add('logged-in');
-        saveBtn.classList.add('admin-visible');
-        document.querySelectorAll('.form-container').forEach(el => el.classList.add('admin-visible'));
-      } else {
-        btn.innerHTML = `<i class="fa-solid fa-lock"></i> Admin`;
-        btn.classList.remove('logged-in');
-        saveBtn.classList.remove('admin-visible');
-        document.querySelectorAll('.form-container').forEach(el => el.classList.remove('admin-visible'));
-      }
-      renderAll();
-    }
-
-    const docRef = doc(db, "torneo", "data");
-    onSnapshot(docRef, (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.data();
-        state.biennio = data.biennio || [];
-        state.triennio = data.triennio || [];
-        state.corsi = data.corsi || {};
-        state.corsiCatalogo = Array.isArray(data.corsiCatalogo) ? data.corsiCatalogo : migrateLegacyCourses(state.corsi);
-        state.allday = data.allday || {};
-        if (data.giorniNomi) state.giorniNomi = data.giorniNomi;
-        if (data.targetDate) state.targetDate = data.targetDate;
-        if (data.endDate) state.endDate = data.endDate;
-        const dateInput = document.getElementById('admin-target-date');
-        const endDateInput = document.getElementById('admin-end-date');
-        if (dateInput) dateInput.value = state.targetDate;
-        if (endDateInput) endDateInput.value = state.endDate || '';
-        updateCountdown();
-      } else {
-        saveDataSilent();
-      }
-      renderAll();
-    });
-
-    async function saveDataSilent() {
-      await setDoc(docRef, { 
-        biennio: state.biennio, 
-        triennio: state.triennio,
-        corsi: state.corsi,
-        corsiCatalogo: state.corsiCatalogo,
-        allday: state.allday,
-        giorniNomi: state.giorniNomi,
-        targetDate: state.targetDate,
-        endDate: state.endDate || ""
-      });
-    }
-
-    window.manualSaveData = async function() {
-      if (!isAdmin) return;
-      try {
-        await saveDataSilent();
-        alert("Modifiche salvate con successo online!");
-      } catch (e) {
-        alert("Errore durante il salvataggio.");
-      }
-    };
-
-    window.selectDay = function(day) {
-      state.currentDay = day;
-      renderCorsi();
-    };
-
-    window.updateDayName = function(day, newName) {
-      if (!isAdmin) return;
-      state.giorniNomi[day] = newName;
-      renderCorsi();
-    };
-
-    function populateSelects() {
-      const bHome = document.getElementById('biennio-home');
-      const bAway = document.getElementById('biennio-away');
-      const tHome = document.getElementById('triennio-home');
-      const tAway = document.getElementById('triennio-away');
-
-      if (bHome && bAway && tHome && tAway) {
-        bHome.innerHTML = teamsBiennio.map(t => `<option value="${t}">${t}</option>`).join('');
-        bAway.innerHTML = teamsBiennio.map(t => `<option value="${t}">${t}</option>`).join('');
-        tHome.innerHTML = teamsTriennio.map(t => `<option value="${t}">${t}</option>`).join('');
-        tAway.innerHTML = teamsTriennio.map(t => `<option value="${t}">${t}</option>`).join('');
-      }
-    }
-
-    function calculateStandings(teams, matches) {
-      const standings = {};
-      teams.forEach(t => {
-        standings[t] = { name: t, pts: 0, p: 0, v: 0, n: 0, s: 0, gf: 0, gs: 0, dr: 0 };
-      });
-
-      matches.forEach(m => {
-        if (m.hScore !== null && m.aScore !== null && m.hScore !== "" && m.aScore !== "") {
-          const hs = parseInt(m.hScore);
-          const as = parseInt(m.aScore);
-          const h = standings[m.home];
-          const a = standings[m.away];
-
-          if (h && a) {
-            h.p++; a.p++;
-            h.gf += hs; h.gs += as;
-            a.gf += as; a.gs += hs;
-            h.dr = h.gf - h.gs;
-            a.dr = a.gf - a.gs;
-
-            if (hs > as) { h.pts += 3; h.v++; a.s++; }
-            else if (as > hs) { a.pts += 3; a.v++; h.s++; }
-            else { h.pts += 1; a.pts += 1; h.n++; a.n++; }
-          }
-        }
-      });
-
-      return Object.values(standings).sort((a, b) => b.pts - a.pts || b.dr - a.dr || b.gf - a.gf);
-    }
-
-    function renderStandings(teams, matches, containerId, typeKey) {
-      const data = calculateStandings(teams, matches);
-      const tbody = document.getElementById(containerId);
-      if (!tbody) return;
-
-      tbody.innerHTML = data.map((t, idx) => {
-        const oldPos = previousStandings[typeKey][t.name];
-        const isUpdated = oldPos !== undefined && oldPos !== idx;
-        previousStandings[typeKey][t.name] = idx;
-
-        return `
-          <tr class="${isUpdated ? 'rank-updated' : ''}">
-            <td>${idx + 1}</td>
-            <td class="team-name">${t.name}</td>
-            <td><strong>${t.pts}</strong></td>
-            <td>${t.p}</td><td>${t.v}</td><td>${t.n}</td><td>${t.s}</td>
-            <td>${t.gf}</td><td>${t.gs}</td><td>${t.dr > 0 ? '+' + t.dr : t.dr}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function renderMatches(type) {
-      const list = state[type];
-      const container = document.getElementById(`matches-${type}`);
-      if (!container) return;
-      if (list.length === 0) {
-        container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem; text-align:center; padding:1.2rem;">Nessuna partita in programma.</p>`;
-        return;
-      }
-      container.innerHTML = list.map((m, idx) => `
-        <div class="match-card">
-          <div class="match-info-side">
-            <span><i class="fa-regular fa-calendar"></i> ${m.date || 'Da definire'}</span>
-            <span><i class="fa-regular fa-clock"></i> ${m.time || 'Da definire'}</span>
-          </div>
-          <div class="match-teams">
-            <span>${m.home}</span>
-            <div class="match-score-inputs">
-              <input type="number" class="score-input" value="${m.hScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'hScore', this.value)">
-              <span>-</span>
-              <input type="number" class="score-input" value="${m.aScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'aScore', this.value)">
-            </div>
-            <span>${m.away}</span>
-          </div>
-          ${isAdmin ? `<button class="btn-action btn-delete" onclick="deleteMatch('${type}', ${idx})"><i class="fa-solid fa-trash"></i></button>` : ''}
-        </div>
-      `).join('');
-    }
-
-    window.addMatch = function(type) {
-      if (!isAdmin) return;
-      const home = document.getElementById(`${type}-home`).value;
-      const away = document.getElementById(`${type}-away`).value;
-      const date = document.getElementById(`${type}-date`).value;
-      const time = document.getElementById(`${type}-time`).value;
-
-      if (home === away) { alert("Una squadra non può giocare contro se stessa!"); return; }
-
-      state[type].push({ home, away, date, time, hScore: null, aScore: null });
-      renderMatches(type);
-      renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
-      renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
-      alert("Partita aggiunta!");
-    };
-
-    window.updateScore = function(type, idx, key, val) {
-      if (!isAdmin) return;
-      state[type][idx][key] = val === "" ? null : parseInt(val);
-      renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
-      renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
-    };
-
-    window.deleteMatch = function(type, idx) {
-      if (!isAdmin) return;
-      state[type].splice(idx, 1);
-      renderMatches(type);
-      renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
-      renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
-    };
-
-    function escapeHtml(value) {
-      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    }
-
-    function migrateLegacyCourses(oldCourses) {
-      const catalog = [];
-      const grouped = new Map();
-      Object.entries(oldCourses || {}).forEach(([dayKey, slots]) => {
-        const day = Number(String(dayKey).replace('day_', ''));
-        Object.entries(slots || {}).forEach(([slot, activities]) => {
-          (activities || []).forEach(item => {
-            const signature = JSON.stringify({title:item.title||'',room:item.room||'',prof:item.prof||'',desc:item.desc||'',secret:!!item.secret});
-            let course = grouped.get(signature);
-            if (!course) {
-              course = {id:'c_'+Math.random().toString(36).slice(2,10),title:item.title||'',room:item.room||'',prof:item.prof||'',desc:item.desc||'',secret:!!item.secret,schedule:[]};
-              grouped.set(signature, course); catalog.push(course);
-            }
-            if (Number.isInteger(day) && !course.schedule.some(x => x.day===day && x.slot===Number(slot))) course.schedule.push({day,slot:Number(slot)});
-          });
-        });
-      });
-      return catalog;
-    }
-
-    function renderCourseAdmin() {
-      const panel = document.getElementById('course-admin-panel');
-      if (!panel) return;
-      if (!isAdmin) { panel.innerHTML=''; panel.classList.remove('admin-visible'); return; }
-      panel.classList.add('admin-visible');
-      let html = `<h3 style="margin-bottom:.8rem;">Gestione corsi</h3>
-        <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem;">Crea ogni corso una sola volta e seleziona tutti i giorni e gli orari in cui deve comparire. Le modifiche a titolo, aula e docente si applicano a tutte le date selezionate.</p>
-        <button class="btn-action" onclick="addCatalogCourse()"><i class="fa-solid fa-plus"></i> Crea nuovo corso</button>`;
-      if (!state.corsiCatalogo.length) html += `<p style="color:var(--text-muted);margin-top:.8rem;">Non hai ancora inserito corsi.</p>`;
-      state.corsiCatalogo.forEach(course => {
-        const id = escapeHtml(course.id);
-        html += `<div class="course-admin-card">
-          <div class="form-grid">
-            <div class="form-group"><label>Nome corso</label><input class="form-control" value="${escapeHtml(course.title)}" onchange="updateCatalogField('${id}','title',this.value)"></div>
-            <div class="form-group"><label>Aula / luogo</label><input class="form-control" value="${escapeHtml(course.room)}" onchange="updateCatalogField('${id}','room',this.value)"></div>
-            <div class="form-group"><label>Docente / referente</label><input class="form-control" value="${escapeHtml(course.prof)}" onchange="updateCatalogField('${id}','prof',this.value)"></div>
-          </div>
-          <div class="form-group"><label>Descrizione</label><textarea class="form-control" onchange="updateCatalogField('${id}','desc',this.value)">${escapeHtml(course.desc)}</textarea></div>
-          <label class="day-check" style="margin:.7rem 0;color:var(--accent-gold);"><input type="checkbox" ${course.secret?'checked':''} onchange="updateCatalogField('${id}','secret',this.checked)"> Attività riservata (visibile solo admin)</label>
-          <strong style="font-size:.85rem;">Giorni e orari</strong>
-          <div class="day-checks">${[1,2,3,4,5].map(day => {
-            const entry = (course.schedule||[]).find(x=>x.day===day);
-            return `<div style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;">
-              <label class="day-check"><input type="checkbox" ${entry?'checked':''} onchange="toggleCourseDay('${id}',${day},this.checked)">${escapeHtml(state.giorniNomi[day]||('Giorno '+day))}</label>
-              ${entry?`<select class="form-control" style="padding:.35rem;max-width:145px;" onchange="setCourseSlot('${id}',${day},this.value)">${timeSlots.map((t,i)=>`<option value="${i}" ${entry.slot===i?'selected':''}>${t}</option>`).join('')}</select>`:''}
-            </div>`;
-          }).join('')}</div>
-          <button class="btn-action btn-delete" style="font-size:.8rem;" onclick="deleteCatalogCourse('${id}')"><i class="fa-solid fa-trash"></i> Elimina corso</button>
-        </div>`;
-      });
-      panel.innerHTML = html;
-    }
-
-    window.addCatalogCourse = function() {
-      if (!isAdmin) return;
-      state.corsiCatalogo.push({id:'c_'+Math.random().toString(36).slice(2,10),title:'',room:'',prof:'',desc:'',secret:false,schedule:[]});
-      renderAll();
-    };
-    window.updateCatalogField = function(id,field,value) {
-      if (!isAdmin) return;
-      const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
-      course[field]=value;
-      renderCorsi();
-    };
-    window.toggleCourseDay = function(id,day,checked) {
-      if (!isAdmin) return;
-      const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
-      course.schedule=course.schedule||[];
-      if(checked) { if(!course.schedule.some(x=>x.day===day)) course.schedule.push({day,slot:0}); }
-      else course.schedule=course.schedule.filter(x=>x.day!==day);
-      renderAll();
-    };
-    window.setCourseSlot = function(id,day,slot) {
-      if (!isAdmin) return;
-      const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
-      const entry=course.schedule.find(x=>x.day===day); if(entry) entry.slot=Number(slot);
-      renderCorsi();
-    };
-    window.deleteCatalogCourse = function(id) {
-      if (!isAdmin || !confirm('Vuoi eliminare questo corso da tutti i giorni?')) return;
-      state.corsiCatalogo=state.corsiCatalogo.filter(c=>c.id!==id); renderAll();
-    };
-
-    function renderDaySelector() {
-      const container = document.getElementById('day-selector-container');
-      if (!container) return;
-      let html = '';
-      for (let d = 1; d <= 5; d++) {
-        const name = state.giorniNomi[d] || `Giorno ${d}`;
-        const activeClass = state.currentDay === d ? 'active' : '';
-        if (isAdmin) {
-          html += `<div style="display:flex;flex-direction:column;align-items:center;gap:.3rem;">
-            <input type="text" class="form-control" style="width:120px;text-align:center;font-weight:bold;" value="${escapeHtml(name)}" onchange="updateDayName(${d},this.value)">
-            <button class="day-btn ${activeClass}" style="width:100%;padding:.4rem;" onclick="selectDay(${d})">Seleziona</button></div>`;
-        } else html += `<button class="day-btn ${activeClass}" onclick="selectDay(${d})">${escapeHtml(name)}</button>`;
-      }
-      container.innerHTML=html;
-    }
-
-    function renderCorsi() {
-      renderCourseAdmin();
-      renderDaySelector();
-      const dayKey=`day_${state.currentDay}`;
-      const allDayContainer=document.getElementById('all-day-container');
-      const allDayEvents=state.allday[dayKey]||[];
-      const visibleAllDayEvents=allDayEvents.filter(ev=>isAdmin||!ev.secret);
-      if(allDayContainer) {
-        if(visibleAllDayEvents.length||isAdmin) {
-          let html=`<h3 style="font-size:1.1rem;margin-bottom:.6rem;color:var(--accent-gold);"><i class="fa-solid fa-star"></i> Eventi Speciali</h3>`;
-          visibleAllDayEvents.forEach(item=>{
-            const idx=allDayEvents.indexOf(item);
-            if(!isAdmin) html+=`<div class="course-item-box"><div class="course-display-title">${escapeHtml(item.title||'Evento')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(item.room||'Zona non specificata')}</span><span><i class="fa-solid fa-clock"></i> Tutto il giorno</span></div>${item.desc?`<div class="course-display-desc">${escapeHtml(item.desc)}</div>`:''}</div>`;
-            else html+=`<div class="course-item-box"><input class="form-control" placeholder="Titolo Evento" value="${escapeHtml(item.title)}" onchange="updateAllDayField(${idx},'title',this.value)"><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.3rem 0;"><input class="form-control" placeholder="Posto / Aula" value="${escapeHtml(item.room)}" onchange="updateAllDayField(${idx},'room',this.value)"><label class="day-check"><input type="checkbox" ${item.secret?'checked':''} onchange="updateAllDayField(${idx},'secret',this.checked)"> Segreto</label></div><textarea class="form-control" placeholder="Descrizione" onchange="updateAllDayField(${idx},'desc',this.value)">${escapeHtml(item.desc)}</textarea><button class="btn-action btn-delete" style="margin-top:.4rem;" onclick="removeAllDayActivity(${idx})">Elimina</button></div>`;
-          });
-          if(isAdmin) html+=`<button class="btn-action" onclick="addAllDayActivity()"><i class="fa-solid fa-plus"></i> Aggiungi evento</button>`;
-          allDayContainer.innerHTML=html;
-        } else allDayContainer.innerHTML='';
-      }
-      const container=document.getElementById('slots-container'); if(!container)return;
-      container.innerHTML=timeSlots.map((slot,slotIdx)=>{
-        const activities=state.corsiCatalogo.filter(c=>(c.schedule||[]).some(x=>x.day===state.currentDay&&x.slot===slotIdx)&&(isAdmin||!c.secret));
-        const legacy=(state.corsi[dayKey]||{})[slotIdx]||[];
-        let activityHtml=activities.map(course=>{
-          const id=escapeHtml(course.id);
-          if(isAdmin) return `<div class="course-item-box ${course.secret?'secret-item':''}"><div class="course-display-title">${escapeHtml(course.title||'Corso da completare')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula da definire')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente da definire')}</span></div><p class="course-display-desc">Gestiscilo dal pannello qui sopra.</p></div>`;
-          return `<div class="course-item-box"><div class="course-display-title">${escapeHtml(course.title||'Attività')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula non specificata')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente non specificato')}</span></div>${course.desc?`<div class="course-display-desc">${escapeHtml(course.desc)}</div>`:''}<button class="signup-btn" onclick="openSignupModal('${id}',${state.currentDay},${slotIdx})">Iscriviti al corso</button></div>`;
-        }).join('');
-        // Le attività già presenti nel vecchio archivio restano visibili durante la migrazione.
-        if(!state.corsiCatalogo.length && legacy.length) activityHtml+=legacy.filter(x=>isAdmin||!x.secret).map(x=>`<div class="course-item-box"><div class="course-display-title">${escapeHtml(x.title||'Attività')}</div><div class="course-display-info">${escapeHtml(x.room||'Aula non specificata')} · ${escapeHtml(x.prof||'')}</div>${x.desc?`<div class="course-display-desc">${escapeHtml(x.desc)}</div>`:''}</div>`).join('');
-        if(!activityHtml) activityHtml=`<p style="color:var(--text-muted);font-size:.85rem;">Nessuna attività.</p>`;
-        return `<div class="slot-card"><div class="slot-header"><span class="slot-time"><i class="fa-regular fa-clock"></i> ${slot}</span></div><div class="course-content">${activityHtml}</div></div>`;
-      }).join('');
-    }
-
-    window.openSignupModal = function(courseId,day,slot) {
-      const course=state.corsiCatalogo.find(c=>c.id===courseId); if(!course)return;
-      pendingSignup={courseId,day,slot};
-      document.getElementById('signup-course-info').textContent=`${course.title} · ${state.giorniNomi[day]||('Giorno '+day)} · ${timeSlots[slot]}`;
-      document.getElementById('signup-status').textContent='';
-      document.getElementById('signup-modal').classList.add('open');
-    };
-    window.closeSignupModal = function(){document.getElementById('signup-modal').classList.remove('open');pendingSignup=null;};
-    window.submitCourseSignup = async function() {
-      if(!pendingSignup)return;
-      const name=document.getElementById('signup-name').value.trim();
-      const surname=document.getElementById('signup-surname').value.trim();
-      const studentClass=document.getElementById('signup-class').value.trim().toUpperCase();
-      const course=state.corsiCatalogo.find(c=>c.id===pendingSignup.courseId);
-      const status=document.getElementById('signup-status');
-      if(!name||!surname||!studentClass){status.textContent='Compila tutti i campi.';return;}
-      if(APPS_SCRIPT_URL.startsWith('INSERISCI_')){status.textContent='Modulo non ancora collegato: l’amministratore deve configurare Google Sheets.';return;}
-      const payload=new URLSearchParams({name,surname,studentClass,course:course?.title||'',day:state.giorniNomi[pendingSignup.day]||('Giorno '+pendingSignup.day),time:timeSlots[pendingSignup.slot],createdAt:new Date().toISOString()});
-      try {
-        await fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:payload.toString()});
-        status.textContent='Richiesta di iscrizione inviata. La registrazione comparirà nel foglio degli organizzatori.';
-        setTimeout(closeSignupModal,1800);
-      } catch(err) { status.textContent='Invio non riuscito. Riprova tra poco.'; }
-    };
-
-    window.addAllDayActivity = function() {
-      if (!isAdmin) return;
-      const dayKey = `day_${state.currentDay}`;
-      if (!state.allday[dayKey]) state.allday[dayKey] = [];
-      state.allday[dayKey].push({ title: '', room: '', desc: '', secret: false });
-      renderCorsi();
-    };
-
-    window.removeAllDayActivity = function(actIdx) {
-      if (!isAdmin) return;
-      const dayKey = `day_${state.currentDay}`;
-      if (state.allday[dayKey]) {
-        state.allday[dayKey].splice(actIdx, 1);
-        renderCorsi();
-      }
-    };
-
-    window.updateAllDayField = function(actIdx, field, val) {
-      if (!isAdmin) return;
-      const dayKey = `day_${state.currentDay}`;
-      if (state.allday[dayKey] && state.allday[dayKey][actIdx]) {
-        state.allday[dayKey][actIdx][field] = val;
-        renderCorsi();
-      }
-    };
-
-    window.addCorsoActivity = function(slotIdx) {
-      if (!isAdmin) return;
-      const dayKey = `day_${state.currentDay}`;
-      if (!state.corsi[dayKey]) state.corsi[dayKey] = {};
-      if (!state.corsi[dayKey][slotIdx]) state.corsi[dayKey][slotIdx] = [];
-
-      state.corsi[dayKey][slotIdx].push({ title: '', room: '', prof: '', desc: '', secret: false });
-      renderCorsi();
-    };
-
-    window.removeCorsoActivity = function(slotIdx, actIdx) {
-      if (!isAdmin) return;
-      const dayKey = `day_${state.currentDay}`;
-      if (state.corsi[dayKey] && state.corsi[dayKey][slotIdx]) {
-        state.corsi[dayKey][slotIdx].splice(actIdx, 1);
-        renderCorsi();
-      }
-    };
-
-    window.updateCorsoField = function(slotIdx, actIdx, field, val) {
-      if (!isAdmin) return;
-      const dayKey = `day_${state.currentDay}`;
-      if (state.corsi[dayKey] && state.corsi[dayKey][slotIdx] && state.corsi[dayKey][slotIdx][actIdx]) {
-        state.corsi[dayKey][slotIdx][actIdx][field] = val;
-        renderCorsi();
-      }
-    };
-
-    function renderAll() {
-      renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
-      renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
-      renderMatches('biennio');
-      renderMatches('triennio');
-      renderCorsi();
-    }
-
-    populateSelects();
-  </script>
-
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(err => {
-          console.error("Service worker error:", err);
-        });
-      });
-    }
-  </script>
-
+```html
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+```javascript
+window.manualSaveData = async function() {
+if (!isAdmin) return;
+try {
+await saveDataSilent();
+alert("Modifiche salvate con successo online!");
+} catch (e) {
+alert("Errore durante il salvataggio.");
+}
+};
+window.selectDay = function(day) {
+if (![1,2,3,4].includes(Number(day))) return;
+state.currentDay = Number(day);
+renderCorsi();
+};
+window.updateDayName = function(day, newName) {
+if (!isAdmin) return;
+state.giorniNomi[day] = newName;
+renderCorsi();
+};
+function populateSelects() {
+const bHome = document.getElementById('biennio-home');
+const bAway = document.getElementById('biennio-away');
+const tHome = document.getElementById('triennio-home');
+const tAway = document.getElementById('triennio-away');
+if (bHome && bAway && tHome && tAway) {
+bHome.innerHTML = teamsBiennio.map(t => `<option value="${t}">${t}</option>`).join('');
+bAway.innerHTML = teamsBiennio.map(t => `<option value="${t}">${t}</option>`).join('');
+tHome.innerHTML = teamsTriennio.map(t => `<option value="${t}">${t}</option>`).join('');
+tAway.innerHTML = teamsTriennio.map(t => `<option value="${t}">${t}</option>`).join('');
+}
+}
+function calculateStandings(teams, matches) {
+const standings = {};
+teams.forEach(t => {
+standings[t] = { name: t, pts: 0, p: 0, v: 0, n: 0, s: 0, gf: 0, gs: 0, dr: 0 };
+});
+matches.forEach(m => {
+if (m.hScore !== null && m.aScore !== null && m.hScore !== "" && m.aScore !== "") {
+const hs = parseInt(m.hScore);
+const as = parseInt(m.aScore);
+const h = standings[m.home];
+const a = standings[m.away];
+if (h && a) {
+h.p++; a.p++;
+h.gf += hs; h.gs += as;
+a.gf += as; a.gs += hs;
+h.dr = h.gf - h.gs;
+a.dr = a.gf - a.gs;
+if (hs > as) { h.pts += 3; h.v++; a.s++; }
+else if (as > hs) { a.pts += 3; a.v++; h.s++; }
+else { h.pts += 1; a.pts += 1; h.n++; a.n++; }
+}
+}
+});
+return Object.values(standings).sort((a, b) => b.pts - a.pts || b.dr - a.dr || b.gf - a.gf);
+}
+function renderStandings(teams, matches, containerId, typeKey) {
+const data = calculateStandings(teams, matches);
+const tbody = document.getElementById(containerId);
+if (!tbody) return;
+tbody.innerHTML = data.map((t, idx) => {
+const oldPos = previousStandings[typeKey][t.name];
+const isUpdated = oldPos !== undefined && oldPos !== idx;
+previousStandings[typeKey][t.name] = idx;
+const rankClass = idx < 3 ? `rank-${idx + 1}` : '';
+return `
+<tr class="${isUpdated ? 'rank-updated' : ''}">
+<td><span class="rank-pill ${rankClass}">${idx + 1}</span></td>
+<td><span class="class-chip">${t.name}</span></td>
+<td class="points-cell">${t.pts}</td>
+<td>${t.p}</td><td>${t.v}</td><td>${t.n}</td><td>${t.s}</td>
+<td>${t.gf}</td><td>${t.gs}</td><td>${t.dr > 0 ? '+' + t.dr : t.dr}</td>
+</tr>
+`;
+}).join('');
+}
+function renderMatches(type) {
+const list = state[type];
+const container = document.getElementById(`matches-${type}`);
+if (!container) return;
+if (list.length === 0) {
+container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem; text-align:center; padding:1.2rem;">Nessuna partita in programma.</p>`;
+return;
+}
+container.innerHTML = list.map((m, idx) => `
+<div class="match-card">
+<div class="match-info-side">
+<span><i class="fa-regular fa-calendar"></i> ${m.date || 'Da definire'}</span>
+<span><i class="fa-regular fa-clock"></i> ${m.time || 'Da definire'}</span>
+</div>
+<div class="match-teams">
+<span>${m.home}</span>
+<div class="match-score-inputs">
+<input type="number" class="score-input" value="${m.hScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'hScore', this.value)">
+<span>-</span>
+<input type="number" class="score-input" value="${m.aScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'aScore', this.value)">
+</div>
+<span>${m.away}</span>
+</div>
+${isAdmin ? `<button class="btn-action btn-delete" onclick="deleteMatch('${type}', ${idx})"><i class="fa-solid fa-trash"></i></button>` : ''}
+</div>
+`).join('');
+}
+window.addMatch = function(type) {
+if (!isAdmin) return;
+const home = document.getElementById(`${type}-home`).value;
+const away = document.getElementById(`${type}-away`).value;
+const date = document.getElementById(`${type}-date`).value;
+const time = document.getElementById(`${type}-time`).value;
+if (home === away) { alert("Una squadra non può giocare contro se stessa!"); return; }
+state[type].push({ home, away, date, time, hScore: null, aScore: null });
+renderMatches(type);
+renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
+renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
+alert("Partita aggiunta!");
+};
+window.updateScore = function(type, idx, key, val) {
+if (!isAdmin) return;
+state[type][idx][key] = val === "" ? null : parseInt(val);
+renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
+renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
+};
+window.deleteMatch = function(type, idx) {
+if (!isAdmin) return;
+state[type].splice(idx, 1);
+renderMatches(type);
+renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
+renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
+};
+function escapeHtml(value) {
+return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function migrateLegacyCourses(oldCourses) {
+const catalog = [];
+const grouped = new Map();
+Object.entries(oldCourses || {}).forEach(([dayKey, slots]) => {
+const day = Number(String(dayKey).replace('day_', ''));
+Object.entries(slots || {}).forEach(([slot, activities]) => {
+(activities || []).forEach(item => {
+const signature = JSON.stringify({title:item.title||'',room:item.room||'',prof:item.prof||'',desc:item.desc||'',secret:!!item.secret});
+let course = grouped.get(signature);
+if (!course) {
+course = {id:'c_'+Math.random().toString(36).slice(2,10),title:item.title||'',room:item.room||'',prof:item.prof||'',desc:item.desc||'',secret:!!item.secret,schedule:[]};
+grouped.set(signature, course); catalog.push(course);
+}
+if (Number.isInteger(day) && !course.schedule.some(x => x.day===day && x.slot===Number(slot))) course.schedule.push({day,slot:Number(slot)});
+});
+});
+});
+return catalog;
+}
+function renderCourseAdmin() {
+const panel = document.getElementById('course-admin-panel');
+if (!panel) return;
+if (!isAdmin) { panel.innerHTML=''; panel.classList.remove('admin-visible'); return; }
+panel.classList.add('admin-visible');
+let html = `<h3 style="margin-bottom:.8rem;">Gestione corsi</h3>
+<p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem;">Crea ogni corso una sola volta e seleziona tutti i giorni e gli orari in cui deve comparire. Le modifiche a titolo, aula e docente si applicano a tutte le date selezionate.</p>
+<button class="btn-action" onclick="addCatalogCourse()"><i class="fa-solid fa-plus"></i> Crea nuovo corso</button>`;
+if (!state.corsiCatalogo.length) html += `<p style="color:var(--text-muted);margin-top:.8rem;">Non hai ancora inserito corsi.</p>`;
+state.corsiCatalogo.forEach(course => {
+const id = escapeHtml(course.id);
+html += `<div class="course-admin-card">
+<div class="form-grid">
+<div class="form-group"><label>Nome corso</label><input class="form-control" value="${escapeHtml(course.title)}" onchange="updateCatalogField('${id}','title',this.value)"></div>
+<div class="form-group"><label>Aula / luogo</label><input class="form-control" value="${escapeHtml(course.room)}" onchange="updateCatalogField('${id}','room',this.value)"></div>
+<div class="form-group"><label>Docente / referente</label><input class="form-control" value="${escapeHtml(course.prof)}" onchange="updateCatalogField('${id}','prof',this.value)"></div>
+</div>
+<div class="form-group"><label>Descrizione</label><textarea class="form-control" onchange="updateCatalogField('${id}','desc',this.value)">${escapeHtml(course.desc)}</textarea></div>
+<label class="day-check" style="margin:.7rem 0;color:var(--accent-gold);"><input type="checkbox" ${course.secret?'checked':''} onchange="updateCatalogField('${id}','secret',this.checked)"> Attività riservata (visibile solo admin)</label>
+<strong style="font-size:.85rem;">Giorni e orari</strong>
+<div class="day-checks">${[1,2,3,4].map(day => {
+const entry = (course.schedule||[]).find(x=>x.day===day);
+return `<div style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;">
+<label class="day-check"><input type="checkbox" ${entry?'checked':''} onchange="toggleCourseDay('${id}',${day},this.checked)">${escapeHtml(state.giorniNomi[day]||('Giorno '+day))}</label>
+${entry?`<select class="form-control" style="padding:.35rem;max-width:145px;" onchange="setCourseSlot('${id}',${day},this.value)">${timeSlots.map((t,i)=>`<option value="${i}" ${entry.slot===i?'selected':''}>${t}</option>`).join('')}</select>`:''}
+</div>`;
+}).join('')}</div>
+<button class="btn-action btn-delete" style="font-size:.8rem;" onclick="deleteCatalogCourse('${id}')"><i class="fa-solid fa-trash"></i> Elimina corso</button>
+</div>`;
+});
+panel.innerHTML = html;
+}
+window.addCatalogCourse = function() {
+if (!isAdmin) return;
+state.corsiCatalogo.push({id:'c_'+Math.random().toString(36).slice(2,10),title:'',room:'',prof:'',desc:'',secret:false,schedule:[]});
+renderAll();
+};
+window.updateCatalogField = function(id,field,value) {
+if (!isAdmin) return;
+const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
+course[field]=value;
+renderCorsi();
+};
+window.toggleCourseDay = function(id,day,checked) {
+if (!isAdmin) return;
+const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
+course.schedule=course.schedule||[];
+if(checked) { if(!course.schedule.some(x=>x.day===day)) course.schedule.push({day,slot:0}); }
+else course.schedule=course.schedule.filter(x=>x.day!==day);
+renderAll();
+};
+window.setCourseSlot = function(id,day,slot) {
+if (!isAdmin) return;
+const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
+const entry=course.schedule.find(x=>x.day===day); if(entry) entry.slot=Number(slot);
+renderCorsi();
+};
+window.deleteCatalogCourse = function(id) {
+if (!isAdmin || !confirm('Vuoi eliminare questo corso da tutti i giorni?')) return;
+state.corsiCatalogo=state.corsiCatalogo.filter(c=>c.id!==id); renderAll();
+};
+function renderDaySelector() {
+const container = document.getElementById('day-selector-container');
+if (!container) return;
+let html = '';
+for (let d = 1; d <= 4; d++) {
+const name = state.giorniNomi[d] || `Giorno ${d}`;
+const activeClass = state.currentDay === d ? 'active' : '';
+if (isAdmin) {
+html += `<div style="display:flex;flex-direction:column;align-items:center;gap:.3rem;">
+<input type="text" class="form-control" style="width:120px;text-align:center;font-weight:bold;" value="${escapeHtml(name)}" onchange="updateDayName(${d},this.value)">
+<button class="day-btn ${activeClass}" style="width:100%;padding:.4rem;" onclick="selectDay(${d})">Seleziona</button></div>`;
+} else html += `<button class="day-btn ${activeClass}" onclick="selectDay(${d})">${escapeHtml(name)}</button>`;
+}
+container.innerHTML=html;
+}
+function renderCorsi() {
+renderCourseAdmin();
+renderDaySelector();
+const dayKey=`day_${state.currentDay}`;
+const allDayContainer=document.getElementById('all-day-container');
+const allDayEvents=state.eventiSpeciali||[];
+const visibleAllDayEvents=allDayEvents.filter(ev=>isAdmin||!ev.secret);
+if(allDayContainer) {
+if(visibleAllDayEvents.length||isAdmin) {
+let html=`<h3 style="font-size:1.1rem;margin-bottom:.6rem;color:var(--accent-gold);"><i class="fa-solid fa-star"></i> Eventi Speciali</h3>`;
+visibleAllDayEvents.forEach(item=>{
+const idx=allDayEvents.indexOf(item);
+if(!isAdmin) html+=`<div class="course-item-box"><div class="course-display-title">${escapeHtml(item.title||'Evento')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(item.room||'Zona non specificata')}</span><span><i class="fa-solid fa-clock"></i> Tutto il giorno</span></div>${item.desc?`<div class="course-display-desc">${escapeHtml(item.desc)}</div>`:''}</div>`;
+else html+=`<div class="course-item-box"><input class="form-control" placeholder="Titolo Evento" value="${escapeHtml(item.title)}" onchange="updateAllDayField(${idx},'title',this.value)"><div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.3rem 0;"><input class="form-control" placeholder="Posto / Aula" value="${escapeHtml(item.room)}" onchange="updateAllDayField(${idx},'room',this.value)"><label class="day-check"><input type="checkbox" ${item.secret?'checked':''} onchange="updateAllDayField(${idx},'secret',this.checked)"> Segreto</label></div><textarea class="form-control" placeholder="Descrizione" onchange="updateAllDayField(${idx},'desc',this.value)">${escapeHtml(item.desc)}</textarea><button class="btn-action btn-delete" style="margin-top:.4rem;" onclick="removeAllDayActivity(${idx})">Elimina</button></div>`;
+});
+if(isAdmin) html+=`<button class="btn-action" onclick="addAllDayActivity()"><i class="fa-solid fa-plus"></i> Aggiungi evento</button>`;
+allDayContainer.innerHTML=html;
+} else allDayContainer.innerHTML='';
+}
+const container=document.getElementById('slots-container'); if(!container)return;
+container.innerHTML=timeSlots.map((slot,slotIdx)=>{
+const activities=state.corsiCatalogo.filter(c=>(c.schedule||[]).some(x=>x.day===state.currentDay&&x.slot===slotIdx)&&(isAdmin||!c.secret));
+const legacy=(state.corsi[dayKey]||{})[slotIdx]||[];
+let activityHtml=activities.map(course=>{
+const id=escapeHtml(course.id);
+if(isAdmin) return `<div class="course-item-box ${course.secret?'secret-item':''}"><div class="course-display-title">${escapeHtml(course.title||'Corso da completare')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula da definire')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente da definire')}</span></div><p class="course-display-desc">Gestiscilo dal pannello qui sopra.</p></div>`;
+return `<div class="course-item-box"><div class="course-display-title">${escapeHtml(course.title||'Attività')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula non specificata')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente non specificato')}</span></div>${course.desc?`<div class="course-display-desc">${escapeHtml(course.desc)}</div>`:''}<button class="signup-btn" onclick="openSignupModal('${id}',${state.currentDay},${slotIdx})">Iscriviti al corso</button></div>`;
+}).join('');
+if(!state.corsiCatalogo.length && legacy.length) activityHtml+=legacy.filter(x=>isAdmin||!x.secret).map(x=>`<div class="course-item-box"><div class="course-display-title">${escapeHtml(x.title||'Attività')}</div><div class="course-display-info">${escapeHtml(x.room||'Aula non specificata')} · ${escapeHtml(x.prof||'')}</div>${x.desc?`<div class="course-display-desc">${escapeHtml(x.desc)}</div>`:''}</div>`).join('');
+if(!activityHtml) activityHtml=`<p style="color:var(--text-muted);font-size:.85rem;">Nessuna attività.</p>`;
+return `<div class="slot-card"><div class="slot-header"><span class="slot-time"><i class="fa-regular fa-clock"></i> ${slot}</span></div><div class="course-content">${activityHtml}</div></div>`;
+}).join('');
+}
+window.openSignupModal = function(courseId,day,slot) {
+const course=state.corsiCatalogo.find(c=>c.id===courseId); if(!course)return;
+pendingSignup={courseId,day,slot};
+document.getElementById('signup-course-info').textContent=`${course.title} · ${state.giorniNomi[day]||('Giorno '+day)} · ${timeSlots[slot]}`;
+document.getElementById('signup-status').textContent='';
+document.getElementById('signup-modal').classList.add('open');
+};
+window.closeSignupModal = function(){document.getElementById('signup-modal').classList.remove('open');pendingSignup=null;};
+window.submitCourseSignup = async function() {
+if(!pendingSignup)return;
+const name=document.getElementById('signup-name').value.trim();
+const surname=document.getElementById('signup-surname').value.trim();
+const studentClass=document.getElementById('signup-class').value.trim().toUpperCase();
+const course=state.corsiCatalogo.find(c=>c.id===pendingSignup.courseId);
+const status=document.getElementById('signup-status');
+if(!name||!surname||!studentClass){status.textContent='Compila tutti i campi.';return;}
+if(APPS_SCRIPT_URL.startsWith('INSERISCI_')){status.textContent='Modulo non ancora collegato: l’amministratore deve configurare Google Sheets.';return;}
+const payload=new URLSearchParams({name,surname,studentClass,course:course?.title||'',day:state.giorniNomi[pendingSignup.day]||('Giorno '+pendingSignup.day),time:timeSlots[pendingSignup.slot],createdAt:new Date().toISOString()});
+try {
+await fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:payload.toString()});
+status.textContent='Richiesta di iscrizione inviata. La registrazione comparirà nel foglio degli organizzatori.';
+setTimeout(closeSignupModal,1800);
+} catch(err) { status.textContent='Invio non riuscito. Riprova tra poco.'; }
+};
+window.addAllDayActivity = function() {
+if (!isAdmin) return;
+state.eventiSpeciali.push({ title: '', room: '', desc: '', secret: false });
+renderCorsi();
+};
+window.removeAllDayActivity = function(actIdx) {
+if (!isAdmin) return;
+state.eventiSpeciali.splice(actIdx, 1);
+renderCorsi();
+};
+window.updateAllDayField = function(actIdx, field, val) {
+if (!isAdmin) return;
+if (state.eventiSpeciali[actIdx]) {
+state.eventiSpeciali[actIdx][field] = val;
+renderCorsi();
+}
+};
+window.addCorsoActivity = function(slotIdx) {
+if (!isAdmin) return;
+const dayKey = `day_${state.currentDay}`;
+if (!state.corsi[dayKey]) state.corsi[dayKey] = {};
+if (!state.corsi[dayKey][slotIdx]) state.corsi[dayKey][slotIdx] = [];
+state.corsi[dayKey][slotIdx].push({ title: '', room: '', prof: '', desc: '', secret: false });
+renderCorsi();
+};
+window.removeCorsoActivity = function(slotIdx, actIdx) {
+if (!isAdmin) return;
+const dayKey = `day_${state.currentDay}`;
+if (state.corsi[dayKey] && state.corsi[dayKey][slotIdx]) {
+state.corsi[dayKey][slotIdx].splice(actIdx, 1);
+renderCorsi();
+}
+};
+window.updateCorsoField = function(slotIdx, actIdx, field, val) {
+if (!isAdmin) return;
+const dayKey = `day_${state.currentDay}`;
+if (state.corsi[dayKey] && state.corsi[dayKey][slotIdx] && state.corsi[dayKey][slotIdx][actIdx]) {
+state.corsi[dayKey][slotIdx][actIdx][field] = val;
+renderCorsi();
+}
+};
+function renderAll() {
+renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
+renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
+renderMatches('biennio');
+renderMatches('triennio');
+renderCorsi();
+}
+populateSelects();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+window.addEventListener("load", () => {
+navigator.serviceWorker.register("./sw.js").catch(err => {
+console.error("Service worker error:", err);
+});
+});
+}
+</script>
 </body>
 </html>
