@@ -422,6 +422,13 @@
     .form-control { background: rgba(0, 0, 0, 0.3); border: 1px solid var(--card-border); border-radius: 8px; padding: 0.6rem; color: #fff; font-size: 0.9rem; transition: border-color 0.3s ease; }
     .form-control:focus { outline: none; border-color: var(--accent-green); }
 
+
+    .class-admin-panel { margin:1rem 0 1.5rem; }
+    .class-admin-list { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.8rem; }
+    .class-admin-item { display:flex; align-items:center; gap:.55rem; padding:.45rem .6rem; border:1px solid var(--card-border); background:rgba(255,255,255,.04); border-radius:9px; }
+    .class-admin-item span { font-weight:800; color:#a7f3d0; }
+    .class-admin-item button { padding:.28rem .5rem; font-size:.75rem; }
+
     .signup-btn { background: var(--accent-green); color:#fff; border:0; border-radius:8px; padding:.5rem .8rem; font-weight:700; cursor:pointer; margin-top:.4rem; align-self:flex-start; }
     .signup-btn:disabled { opacity:.45; cursor:not-allowed; }
     .course-admin-panel { margin: 1rem 0 1.5rem; }
@@ -436,6 +443,24 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    .quick-links { display:flex; gap:.7rem; flex-wrap:wrap; margin:0 0 1.2rem; }
+    .quick-links .btn-action { margin:0; }
+    .team-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1rem; }
+    .team-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:15px; padding:1rem; }
+    .team-card h3 { color:var(--accent-green); margin-bottom:.45rem; }
+    .team-card p { color:var(--text-muted); font-size:.9rem; margin:.25rem 0; }
+    .team-card ul { margin:.65rem 0 0 1.1rem; color:var(--text-main); }
+    .team-card li { margin:.2rem 0; }
+    .team-editor { margin-top:1.2rem; }
+    .mvp-panel { background:var(--card-bg); border:1px solid var(--card-border); border-radius:16px; padding:1.2rem; margin-bottom:1rem; }
+    .mvp-panel .form-group { margin:.8rem 0; }
+    .mvp-results { display:grid; gap:.65rem; margin-top:1rem; }
+    .mvp-result-row { display:flex; justify-content:space-between; gap:1rem; padding:.7rem .85rem; background:rgba(255,255,255,.04); border-radius:10px; }
+    .mvp-result-row strong { color:var(--accent-gold); }
+    .hint-text { color:var(--text-muted); font-size:.88rem; margin:.4rem 0 .8rem; }
+    .anchor-target { scroll-margin-top:125px; }
+
   </style>
 
   <meta name="theme-color" content="#0b0f19">
@@ -459,6 +484,8 @@
         <button class="nav-btn active" onclick="showPage('home')"><i class="fa-solid fa-house"></i> Home</button>
         <button class="nav-btn" onclick="showPage('biennio')"><i class="fa-solid fa-trophy"></i> Biennio</button>
         <button class="nav-btn" onclick="showPage('triennio')"><i class="fa-solid fa-award"></i> Triennio</button>
+        <button class="nav-btn" onclick="showPage('squadre')"><i class="fa-solid fa-people-group"></i> Squadre</button>
+        <button class="nav-btn" onclick="showPage('mvp')"><i class="fa-solid fa-star"></i> MVP</button>
         <button class="nav-btn" onclick="showPage('corsi')"><i class="fa-solid fa-calendar-days"></i> Corsi</button>
       </nav>
       <div class="admin-controls">
@@ -531,6 +558,10 @@
 
     <!-- BIENNIO PAGE -->
     <div id="page-biennio" class="page">
+      <div class="quick-links">
+        <button class="btn-action" onclick="document.getElementById('calendario-biennio').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-calendar-days"></i> Vai al calendario</button>
+        <button class="btn-action" onclick="showPage('squadre')"><i class="fa-solid fa-people-group"></i> Elenco squadre</button>
+      </div>
       <h2 class="section-title"><i class="fa-solid fa-trophy"></i> Classifica Biennio</h2>
       <div class="table-container">
         <table class="standings-table">
@@ -543,8 +574,17 @@
         </table>
       </div>
       <div class="standings-legend"><span><i class="fa-solid fa-medal" style="color:#fbbf24"></i> 1° posto</span><span><i class="fa-solid fa-medal" style="color:#cbd5e1"></i> 2° posto</span><span><i class="fa-solid fa-medal" style="color:#b45309"></i> 3° posto</span><span>PT: punti · PG: partite giocate · DR: differenza reti</span></div>
+      <div id="class-admin-biennio" class="form-container class-admin-panel">
+        <h3>Gestione classi Biennio</h3>
+        <p class="hint-text">Aggiungi una classe oppure rimuovila dall'elenco e dalla classifica.</p>
+        <div class="form-grid">
+          <div class="form-group"><label>Nuova classe</label><input id="new-class-biennio" class="form-control" placeholder="Es. 2G"></div>
+          <div class="form-group" style="align-self:end;"><button class="btn-action" onclick="addClassToDivision('biennio')"><i class="fa-solid fa-plus"></i> Aggiungi classe</button></div>
+        </div>
+        <div id="class-list-biennio" class="class-admin-list"></div>
+      </div>
 
-      <h2 class="section-title"><i class="fa-solid fa-calendar"></i> Partite Biennio</h2>
+      <h2 id="calendario-biennio" class="section-title anchor-target"><i class="fa-solid fa-calendar"></i> Partite Biennio</h2>
       <div id="matches-biennio" class="matches-list"></div>
 
       <div id="form-biennio-box" class="form-container">
@@ -561,6 +601,10 @@
 
     <!-- TRIENNIO PAGE -->
     <div id="page-triennio" class="page">
+      <div class="quick-links">
+        <button class="btn-action" onclick="document.getElementById('calendario-triennio').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-calendar-days"></i> Vai al calendario</button>
+        <button class="btn-action" onclick="showPage('squadre')"><i class="fa-solid fa-people-group"></i> Elenco squadre</button>
+      </div>
       <h2 class="section-title"><i class="fa-solid fa-award"></i> Classifica Triennio</h2>
       <div class="table-container">
         <table class="standings-table">
@@ -573,8 +617,17 @@
         </table>
       </div>
       <div class="standings-legend"><span><i class="fa-solid fa-medal" style="color:#fbbf24"></i> 1° posto</span><span><i class="fa-solid fa-medal" style="color:#cbd5e1"></i> 2° posto</span><span><i class="fa-solid fa-medal" style="color:#b45309"></i> 3° posto</span><span>PT: punti · PG: partite giocate · DR: differenza reti</span></div>
+      <div id="class-admin-triennio" class="form-container class-admin-panel">
+        <h3>Gestione classi Triennio</h3>
+        <p class="hint-text">Aggiungi una classe oppure rimuovila dall'elenco e dalla classifica.</p>
+        <div class="form-grid">
+          <div class="form-group"><label>Nuova classe</label><input id="new-class-triennio" class="form-control" placeholder="Es. 4D"></div>
+          <div class="form-group" style="align-self:end;"><button class="btn-action" onclick="addClassToDivision('triennio')"><i class="fa-solid fa-plus"></i> Aggiungi classe</button></div>
+        </div>
+        <div id="class-list-triennio" class="class-admin-list"></div>
+      </div>
 
-      <h2 class="section-title"><i class="fa-solid fa-calendar"></i> Partite Triennio</h2>
+      <h2 id="calendario-triennio" class="section-title anchor-target"><i class="fa-solid fa-calendar"></i> Partite Triennio</h2>
       <div id="matches-triennio" class="matches-list"></div>
 
       <div id="form-triennio-box" class="form-container">
@@ -586,6 +639,45 @@
           <div class="form-group"><label>Orario</label><input type="text" id="triennio-time" class="form-control" placeholder="Es. 11:30"></div>
         </div>
         <button class="btn-action" onclick="addMatch('triennio')">Aggiungi Partita</button>
+      </div>
+    </div>
+
+
+    <!-- SQUADRE PAGE -->
+    <div id="page-squadre" class="page">
+      <h2 class="section-title"><i class="fa-solid fa-people-group"></i> Squadre e rose</h2>
+      <p class="hint-text">Seleziona una classe per vedere i componenti della squadra e il mister. Le informazioni vengono inserite dagli organizzatori.</p>
+      <h3 class="section-title" style="font-size:1.15rem;">Biennio</h3>
+      <div id="teams-biennio-list" class="team-grid"></div>
+      <h3 class="section-title" style="font-size:1.15rem;margin-top:1.8rem;">Triennio</h3>
+      <div id="teams-triennio-list" class="team-grid"></div>
+      <div id="team-admin-box" class="form-container team-editor">
+        <h3>Gestione squadre</h3>
+        <p class="hint-text">Scegli la classe, inserisci il nome del mister e scrivi un giocatore per riga.</p>
+        <div class="form-grid">
+          <div class="form-group"><label>Classe</label><select id="team-class" class="form-control" onchange="loadTeamEditor()"></select></div>
+          <div class="form-group"><label>Mister</label><input id="team-coach" class="form-control" placeholder="Nome e cognome"></div>
+          <div class="form-group" style="grid-column:1/-1;"><label>Giocatori (uno per riga)</label><textarea id="team-players" class="form-control" rows="7" placeholder="Mario Rossi&#10;Luca Bianchi&#10;..."></textarea></div>
+        </div>
+        <button class="btn-action" onclick="saveTeamInfo()"><i class="fa-solid fa-floppy-disk"></i> Salva squadra</button>
+      </div>
+    </div>
+
+    <!-- MVP PAGE -->
+    <div id="page-mvp" class="page">
+      <h2 class="section-title"><i class="fa-solid fa-star"></i> Vota il migliore in campo</h2>
+      <div class="mvp-panel">
+        <p class="hint-text">Per non mostrare un elenco infinito, scegli prima il girone, poi la partita, la squadra e infine il giocatore.</p>
+        <div class="form-group"><label>Girone</label><select id="mvp-division" class="form-control" onchange="updateMvpMatches()"><option value="">Seleziona il girone</option><option value="biennio">Biennio</option><option value="triennio">Triennio</option></select></div>
+        <div class="form-group"><label>Partita</label><select id="mvp-match" class="form-control" onchange="updateMvpTeams()" disabled><option value="">Prima scegli il girone</option></select></div>
+        <div class="form-group"><label>Squadra</label><select id="mvp-team" class="form-control" onchange="updateMvpPlayers()" disabled><option value="">Prima scegli la partita</option></select></div>
+        <div class="form-group"><label>Giocatore</label><select id="mvp-player" class="form-control" disabled><option value="">Prima scegli la squadra</option></select></div>
+        <button class="btn-action" onclick="castMvpVote()"><i class="fa-solid fa-check"></i> Conferma voto</button>
+        <p id="mvp-message" class="hint-text" aria-live="polite"></p>
+      </div>
+      <div class="mvp-panel">
+        <h3><i class="fa-solid fa-chart-bar"></i> Voti MVP</h3>
+        <div id="mvp-results" class="mvp-results"><p class="hint-text">I risultati compariranno qui quando saranno disponibili le rose e i voti.</p></div>
       </div>
     </div>
 
@@ -634,13 +726,17 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    const teamsBiennio = ["1E", "1D", "1B", "1F", "2A", "2E", "2F", "2D", "2B"];
-    const teamsTriennio = ["3A", "3F", "3E", "3D", "3G", "3B", "4D", "4C", "4E", "4A", "4F", "5D", "5E", "5A", "5F"];
+    let teamsBiennio = ["1E", "1D", "1B", "1F", "2A", "2E", "2F", "2D", "2B", "2G"];
+    let teamsTriennio = ["3A", "3F", "3E", "3D", "3G", "3B", "4C", "4E", "4A", "4F", "5D", "5E", "5A", "5F"];
     const timeSlots = ["08:00 - 09:00", "09:00 - 10:00", "10:00 - 11:00", "11:00 - 12:00"];
 
     let state = { 
       biennio: [], 
-      triennio: [], 
+      triennio: [],
+      squadre: {},
+      mvpVotes: [],
+      classiBiennio: null,
+      classiTriennio: null,
       corsi: {},
       corsiCatalogo: [],
       eventiSpeciali: [],
@@ -732,6 +828,12 @@
       if (dateInput) dateInput.value = state.targetDate;
       if (endDateInput) endDateInput.value = state.endDate || '';
 
+      const teamAdminBox = document.getElementById('team-admin-box');
+      if (teamAdminBox) teamAdminBox.classList.toggle('admin-visible', isAdmin);
+      ['biennio', 'triennio'].forEach(type => {
+        const panel = document.getElementById(`class-admin-${type}`);
+        if (panel) panel.classList.toggle('admin-visible', isAdmin);
+      });
       if (isAdmin) {
         btn.innerHTML = `<i class="fa-solid fa-lock-open"></i> Admin`;
         btn.classList.add('logged-in');
@@ -752,6 +854,10 @@
         const data = snapshot.data();
         state.biennio = data.biennio || [];
         state.triennio = data.triennio || [];
+        state.squadre = data.squadre || {};
+        state.mvpVotes = Array.isArray(data.mvpVotes) ? data.mvpVotes : [];
+        if (Array.isArray(data.classiBiennio)) teamsBiennio = data.classiBiennio;
+        if (Array.isArray(data.classiTriennio)) teamsTriennio = data.classiTriennio;
         state.corsi = data.corsi || {};
         state.corsiCatalogo = Array.isArray(data.corsiCatalogo) ? data.corsiCatalogo : migrateLegacyCourses(state.corsi);
         state.allday = data.allday || {};
@@ -780,6 +886,8 @@
       } else {
         saveDataSilent();
       }
+      populateSelects();
+      setupTeamEditor();
       renderAll();
     });
 
@@ -787,6 +895,10 @@
       await setDoc(docRef, { 
         biennio: state.biennio, 
         triennio: state.triennio,
+        squadre: state.squadre,
+        mvpVotes: state.mvpVotes,
+        classiBiennio: teamsBiennio,
+        classiTriennio: teamsTriennio,
         corsi: state.corsi,
         corsiCatalogo: state.corsiCatalogo,
         eventiSpeciali: state.eventiSpeciali,
@@ -831,6 +943,211 @@
         tHome.innerHTML = teamsTriennio.map(t => `<option value="${t}">${t}</option>`).join('');
         tAway.innerHTML = teamsTriennio.map(t => `<option value="${t}">${t}</option>`).join('');
       }
+    }
+
+
+
+    function renderClassAdmin(type) {
+      if (!isAdmin) return;
+      const list = type === 'biennio' ? teamsBiennio : teamsTriennio;
+      const target = document.getElementById(`class-list-${type}`);
+      if (!target) return;
+      target.innerHTML = list.map((name, index) => `
+        <div class="class-admin-item">
+          <span>${escapeHtml(name)}</span>
+          <button class="btn-action btn-delete" onclick="removeClassFromDivision('${type}', ${index})" title="Rimuovi ${escapeHtml(name)}">
+            <i class="fa-solid fa-trash"></i> Rimuovi
+          </button>
+        </div>`).join('');
+    }
+
+    window.addClassToDivision = function(type) {
+      if (!isAdmin || !['biennio', 'triennio'].includes(type)) return;
+      const input = document.getElementById(`new-class-${type}`);
+      const name = input.value.trim().toUpperCase().replace(/\s+/g, '');
+      if (!/^[1-5][A-Z]$/.test(name)) {
+        alert('Inserisci una classe valida, ad esempio 2G o 4D.');
+        return;
+      }
+      const list = type === 'biennio' ? teamsBiennio : teamsTriennio;
+      if (list.includes(name)) {
+        alert('Questa classe è già presente.');
+        return;
+      }
+      if (type === 'biennio') teamsBiennio.push(name);
+      else teamsTriennio.push(name);
+      input.value = '';
+      refreshClassLists();
+      alert(`Classe ${name} aggiunta. Premi Salva in alto per pubblicare la modifica.`);
+    };
+
+    window.removeClassFromDivision = function(type, index) {
+      if (!isAdmin || !['biennio', 'triennio'].includes(type)) return;
+      const list = type === 'biennio' ? teamsBiennio : teamsTriennio;
+      const name = list[index];
+      if (!name) return;
+      if (!confirm(`Vuoi rimuovere ${name}? Verranno eliminate anche le sue partite e la rosa associata.`)) return;
+
+      list.splice(index, 1);
+      state[type] = state[type].filter(match => match.home !== name && match.away !== name);
+      delete state.squadre[name];
+      state.mvpVotes = state.mvpVotes.filter(v => v.team !== name && v.matchLabel !== `${name}`);
+      refreshClassLists();
+      renderMatches(type);
+      alert(`Classe ${name} rimossa. Premi Salva in alto per confermare online.`);
+    };
+
+    function refreshClassLists() {
+      populateSelects();
+      setupTeamEditor();
+      renderTeams();
+      renderClassAdmin('biennio');
+      renderClassAdmin('triennio');
+      renderAll();
+    }
+
+    function allTeams() {
+      return [...teamsBiennio, ...teamsTriennio];
+    }
+
+    function renderTeams() {
+      const renderGroup = (teams, targetId) => {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        target.innerHTML = teams.map(team => {
+          const info = state.squadre[team] || {};
+          const players = Array.isArray(info.players) ? info.players : [];
+          return `<article class="team-card">
+            <h3>${escapeHtml(team)}</h3>
+            <p><i class="fa-solid fa-user-tie"></i> Mister: <strong>${escapeHtml(info.coach || 'Da comunicare')}</strong></p>
+            <p><i class="fa-solid fa-users"></i> ${players.length} giocatori</p>
+            ${players.length ? `<ul>${players.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>` : '<p>Rosa non ancora inserita.</p>'}
+          </article>`;
+        }).join('');
+      };
+      renderGroup(teamsBiennio, 'teams-biennio-list');
+      renderGroup(teamsTriennio, 'teams-triennio-list');
+    }
+
+    function setupTeamEditor() {
+      const select = document.getElementById('team-class');
+      if (!select) return;
+      select.innerHTML = `<optgroup label="Biennio">${teamsBiennio.map(t => `<option value="${t}">${t}</option>`).join('')}</optgroup><optgroup label="Triennio">${teamsTriennio.map(t => `<option value="${t}">${t}</option>`).join('')}</optgroup>`;
+      loadTeamEditor();
+    }
+
+    window.loadTeamEditor = function() {
+      if (!isAdmin) return;
+      const team = document.getElementById('team-class')?.value;
+      const info = state.squadre[team] || {};
+      document.getElementById('team-coach').value = info.coach || '';
+      document.getElementById('team-players').value = (info.players || []).join('\n');
+    };
+
+    window.saveTeamInfo = function() {
+      if (!isAdmin) return;
+      const team = document.getElementById('team-class').value;
+      const coach = document.getElementById('team-coach').value.trim();
+      const players = document.getElementById('team-players').value.split('\n').map(x => x.trim()).filter(Boolean);
+      state.squadre[team] = { coach, players };
+      renderTeams();
+      alert(`Rosa della ${team} aggiornata. Clicca su "Salva" in alto per pubblicare le modifiche.`);
+    };
+
+    function completedMatches(type) {
+      return state[type].map((m, index) => ({...m, index}))
+        .filter(m => m.hScore !== null && m.aScore !== null && m.hScore !== '' && m.aScore !== '');
+    }
+
+    window.updateMvpMatches = function() {
+      const division = document.getElementById('mvp-division').value;
+      const matchSelect = document.getElementById('mvp-match');
+      const teamSelect = document.getElementById('mvp-team');
+      const playerSelect = document.getElementById('mvp-player');
+      matchSelect.innerHTML = '<option value="">Seleziona una partita</option>';
+      teamSelect.innerHTML = '<option value="">Prima scegli la partita</option>';
+      playerSelect.innerHTML = '<option value="">Prima scegli la squadra</option>';
+      matchSelect.disabled = !division;
+      teamSelect.disabled = true;
+      playerSelect.disabled = true;
+      if (!division) return;
+      const matches = completedMatches(division);
+      matches.forEach(m => {
+        const label = `${m.home} ${m.hScore} - ${m.aScore} ${m.away}${m.date ? ' · ' + m.date : ''}`;
+        matchSelect.add(new Option(label, String(m.index)));
+      });
+      if (!matches.length) matchSelect.innerHTML = '<option value="">Non ci sono ancora partite con risultato</option>';
+    };
+
+    window.updateMvpTeams = function() {
+      const division = document.getElementById('mvp-division').value;
+      const index = Number(document.getElementById('mvp-match').value);
+      const match = state[division]?.[index];
+      const select = document.getElementById('mvp-team');
+      select.innerHTML = '<option value="">Seleziona la squadra</option>';
+      document.getElementById('mvp-player').innerHTML = '<option value="">Prima scegli la squadra</option>';
+      document.getElementById('mvp-player').disabled = true;
+      if (!match) { select.disabled = true; return; }
+      [match.home, match.away].forEach(t => select.add(new Option(t, t)));
+      select.disabled = false;
+    };
+
+    window.updateMvpPlayers = function() {
+      const team = document.getElementById('mvp-team').value;
+      const select = document.getElementById('mvp-player');
+      select.innerHTML = '<option value="">Seleziona il giocatore</option>';
+      const players = state.squadre[team]?.players || [];
+      players.forEach(p => select.add(new Option(p, p)));
+      select.disabled = players.length === 0;
+      document.getElementById('mvp-message').textContent = players.length ? '' : 'La rosa di questa classe non è ancora stata inserita.';
+    };
+
+    window.castMvpVote = async function() {
+      const division = document.getElementById('mvp-division').value;
+      const matchIndex = document.getElementById('mvp-match').value;
+      const team = document.getElementById('mvp-team').value;
+      const player = document.getElementById('mvp-player').value;
+      const message = document.getElementById('mvp-message');
+      if (!division || matchIndex === '' || !team || !player) {
+        message.textContent = 'Completa tutti i passaggi prima di votare.';
+        return;
+      }
+      const match = state[division][Number(matchIndex)];
+      const voteKey = `noioltre_mvp_${division}_${matchIndex}`;
+      if (localStorage.getItem(voteKey)) {
+        message.textContent = 'Hai già votato per questa partita da questo dispositivo.';
+        return;
+      }
+      state.mvpVotes.push({ division, matchIndex:Number(matchIndex), matchLabel:`${match.home} - ${match.away}`, team, player, createdAt:Date.now() });
+      localStorage.setItem(voteKey, '1');
+      try {
+        await saveDataSilent();
+        message.textContent = 'Voto registrato! Grazie per aver partecipato.';
+        renderMvpResults();
+      } catch (error) {
+        state.mvpVotes.pop();
+        localStorage.removeItem(voteKey);
+        message.textContent = 'Non è stato possibile registrare il voto. Riprova.';
+      }
+    };
+
+    function renderMvpResults() {
+      const target = document.getElementById('mvp-results');
+      if (!target) return;
+      if (!state.mvpVotes.length) {
+        target.innerHTML = '<p class="hint-text">Non sono ancora stati registrati voti.</p>';
+        return;
+      }
+      const counts = {};
+      state.mvpVotes.forEach(v => {
+        const key = `${v.division}|${v.matchIndex}|${v.player}|${v.team}`;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      target.innerHTML = Object.entries(counts).sort((a,b) => b[1]-a[1]).map(([key,count]) => {
+        const [division, matchIndex, player, team] = key.split('|');
+        const match = state[division]?.[Number(matchIndex)];
+        return `<div class="mvp-result-row"><span><strong>${escapeHtml(player)}</strong><br><small>${escapeHtml(team)} · ${escapeHtml(match ? `${match.home} - ${match.away}` : 'Partita')}</small></span><strong>${count} voti</strong></div>`;
+      }).join('');
     }
 
     function calculateStandings(teams, matches) {
@@ -1161,10 +1478,16 @@
       renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
       renderMatches('biennio');
       renderMatches('triennio');
+      renderTeams();
+      renderMvpResults();
+      if (document.getElementById('mvp-division')?.value) updateMvpMatches();
       renderCorsi();
+      renderClassAdmin('biennio');
+      renderClassAdmin('triennio');
     }
 
     populateSelects();
+    setupTeamEditor();
   </script>
 
   <script>
