@@ -471,89 +471,109 @@
     .match-scorers { grid-column:1/-1; color:var(--text-muted); font-size:.82rem; padding:.35rem 0; }
     .anchor-target { scroll-margin-top:125px; }
 
-    /* Layout header: logo sempre intero e navigazione senza tagli */
+    /* Header desktop: marchio stabile a sinistra, navigazione a destra */
     header {
+      box-sizing: border-box;
       width: 100%;
       min-width: 0;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
       align-items: center;
-      column-gap: 1.25rem;
-      row-gap: .85rem;
+      column-gap: 1.5rem;
+      row-gap: .8rem;
+      padding: 1.1rem 2rem;
     }
     .brand {
-      flex: 0 0 auto;
+      display: flex;
+      flex: none;
       min-width: max-content;
+      align-items: center;
+      gap: .8rem;
       white-space: nowrap;
+      cursor: pointer;
     }
     .brand-logo-img {
+      display: block;
       flex: 0 0 44px;
       width: 44px;
+      min-width: 44px;
       height: 44px;
-      display: block;
+      border-radius: 50%;
+      object-fit: cover;
     }
     .brand-title { white-space: nowrap; }
     .header-right {
-      flex: 1 1 700px;
+      display: flex;
       min-width: 0;
-      justify-content: flex-end;
-      gap: .65rem;
-    }
-    nav {
-      flex: 1 1 auto;
-      min-width: 0;
-      justify-content: center;
+      width: 100%;
+      flex: none;
       align-items: center;
-      gap: .35rem;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+      gap: .8rem;
     }
-    .nav-btn {
+    header nav {
+      display: flex;
+      flex: 0 1 auto;
+      min-width: 0;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+      gap: .25rem;
+    }
+    header .nav-btn {
+      display: flex;
       flex: 0 0 auto;
+      align-items: center;
       justify-content: center;
       white-space: nowrap;
-      padding: .55rem .8rem;
+      padding: .5rem .65rem;
+      gap: .35rem;
     }
-    .admin-controls { flex: 0 0 auto; }
+    .admin-controls { display: flex; flex: 0 0 auto; align-items: center; }
 
-    /* Home e contenuti sempre centrati nella pagina */
+    /* Home centrata rispetto all'intera area disponibile */
+    *, *::before, *::after { box-sizing: border-box; }
+    body { width: 100%; min-width: 320px; margin: 0; overflow-x: hidden; }
     .container {
+      display: block;
       width: 100%;
-      max-width: 1200px;
-      margin-left: auto;
-      margin-right: auto;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 1.5rem clamp(1rem, 3vw, 2rem);
     }
     .page, .page.active, #page-home {
+      display: block;
       width: 100%;
       min-width: 0;
-      margin-left: auto;
-      margin-right: auto;
+      margin-inline: auto;
     }
     #page-home > .hero,
     #page-home > .countdown-section,
     #page-home > .social-section-title,
     #page-home > .social-cards {
-      margin-left: auto;
-      margin-right: auto;
+      width: 100%;
+      max-width: 100%;
+      margin-inline: auto;
     }
     #page-home .hero,
     #page-home .countdown-section,
     #page-home .social-cards { width: 100%; }
+    #page-home .hero,
+    #page-home .countdown-section { text-align: center; }
     .social-cards { min-width: 0; }
 
-    @media (max-width: 900px) {
-      header { justify-content: center; }
-      .brand { margin: 0 auto; }
-      .header-right {
-        flex: 1 1 100%;
-        width: 100%;
-        justify-content: center;
-      }
-      nav { flex: 1 1 100%; }
-      .admin-controls { justify-content: center; }
+    @media (max-width: 1120px) {
+      header { grid-template-columns: 1fr; justify-items: center; }
+      .brand { justify-self: center; }
+      .header-right { justify-content: center; flex-wrap: wrap; }
+      header nav { justify-content: center; flex-wrap: wrap; }
     }
     @media (max-width: 600px) {
       header { padding: .9rem .75rem; }
       .header-right { flex-direction: column; }
-      nav { width: 100%; justify-content: center; }
-      .nav-btn { padding: .48rem .58rem; font-size: .82rem; }
+      header nav { width: 100%; justify-content: center; flex-wrap: wrap; }
+      header .nav-btn { padding: .48rem .58rem; font-size: .82rem; }
       .admin-controls { width: 100%; justify-content: center; }
       .container { padding: 1rem .75rem; }
       #page-home .hero { padding: 2rem 1rem; }
