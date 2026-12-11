@@ -69,36 +69,20 @@
       gap: 1rem;
     }
 
-    /* BRAND / LOGO: ripristinato il blocco originale e reso stabile su desktop e mobile */
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-      cursor: pointer;
-      flex: 0 0 auto;
-      min-width: max-content;
-      white-space: nowrap;
-    }
+    .brand { display: flex; align-items: center; gap: 0.8rem; cursor: pointer; }
 
     .brand-logo-img {
-      display: block;
       width: 44px;
       height: 44px;
-      min-width: 44px;
       border-radius: 50%;
       object-fit: cover;
-      object-position: center;
-      flex: 0 0 44px;
       box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
     }
 
     .brand-title {
-      display: block;
       font-weight: 900;
       font-size: 1.4rem;
-      line-height: 1;
       letter-spacing: 1px;
-      white-space: nowrap;
       background: linear-gradient(135deg, #ffffff 0%, #a5f3fc 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -501,9 +485,9 @@
   <div class="bg-glow-2"></div>
 
   <header>
-    <div class="brand" onclick="showPage('home')" aria-label="Torna alla Home">
-      <img src="IMG_1149.JPG" alt="Logo Noi Oltre" class="brand-logo-img">
-      <span class="brand-title">NOI OLTRE</span>
+    <div class="brand" onclick="showPage('home')">
+      <img src="IMG_1149.JPG" alt="NOI OLTRE Logo" class="brand-logo-img">
+      <div class="brand-title">NOI OLTRE</div>
     </div>
     <div class="header-right">
       <nav>
