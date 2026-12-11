@@ -459,6 +459,19 @@
     .mvp-result-row { display:flex; justify-content:space-between; gap:1rem; padding:.7rem .85rem; background:rgba(255,255,255,.04); border-radius:10px; }
     .mvp-result-row strong { color:var(--accent-gold); }
     .hint-text { color:var(--text-muted); font-size:.88rem; margin:.4rem 0 .8rem; }
+    .mvp-team-cards,.mvp-player-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.65rem; margin:.65rem 0 1rem; }
+    .mvp-choice-area { margin:1rem 0; }
+    .mvp-team-card,.mvp-player-card { border:1px solid var(--card-border); background:rgba(255,255,255,.045); color:var(--text-main); border-radius:12px; padding:.9rem; cursor:pointer; text-align:left; font-weight:700; transition:.18s ease; }
+    .mvp-team-card:hover,.mvp-player-card:hover { border-color:var(--accent-gold); transform:translateY(-2px); }
+    .mvp-team-card.selected,.mvp-player-card.selected { border-color:var(--accent-green); background:rgba(34,197,94,.13); box-shadow:0 0 0 1px var(--accent-green); }
+    .mvp-team-card small,.mvp-player-card small { display:block; color:var(--text-muted); font-weight:400; margin-top:.25rem; }
+    .scorer-admin { grid-column:1/-1; width:100%; border-top:1px solid var(--card-border); margin-top:.65rem; padding-top:.7rem; }
+    .scorer-admin-row { display:flex; gap:.45rem; align-items:center; flex-wrap:wrap; }
+    .scorer-admin-row input { flex:1; min-width:150px; }
+    .scorer-list { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.55rem; }
+    .scorer-chip { display:inline-flex; align-items:center; gap:.35rem; padding:.3rem .55rem; border-radius:20px; background:rgba(34,197,94,.12); color:var(--text-main); font-size:.8rem; }
+    .scorer-chip button { border:0; background:transparent; color:#f87171; cursor:pointer; padding:0 .1rem; }
+    .match-scorers { grid-column:1/-1; color:var(--text-muted); font-size:.82rem; padding:.35rem 0; }
     .anchor-target { scroll-margin-top:125px; }
 
   </style>
@@ -667,12 +680,17 @@
     <div id="page-mvp" class="page">
       <h2 class="section-title"><i class="fa-solid fa-star"></i> Vota il migliore in campo</h2>
       <div class="mvp-panel">
-        <p class="hint-text">Per non mostrare un elenco infinito, scegli prima il girone, poi la partita, la squadra e infine il giocatore.</p>
-        <div class="form-group"><label>Girone</label><select id="mvp-division" class="form-control" onchange="updateMvpMatches()"><option value="">Seleziona il girone</option><option value="biennio">Biennio</option><option value="triennio">Triennio</option></select></div>
-        <div class="form-group"><label>Partita</label><select id="mvp-match" class="form-control" onchange="updateMvpTeams()" disabled><option value="">Prima scegli il girone</option></select></div>
-        <div class="form-group"><label>Squadra</label><select id="mvp-team" class="form-control" onchange="updateMvpPlayers()" disabled><option value="">Prima scegli la partita</option></select></div>
-        <div class="form-group"><label>Giocatore</label><select id="mvp-player" class="form-control" disabled><option value="">Prima scegli la squadra</option></select></div>
-        <button class="btn-action" onclick="castMvpVote()"><i class="fa-solid fa-check"></i> Conferma voto</button>
+        <p class="hint-text">Scegli il girone e la partita, poi seleziona una delle due squadre. Vedrai soltanto i giocatori di quella classe: puoi cercare il nome e votare chi vuoi, anche se non ha segnato.</p>
+        <div class="form-group"><label>1. Girone</label><select id="mvp-division" class="form-control" onchange="updateMvpMatches()"><option value="">Seleziona il girone</option><option value="biennio">Biennio</option><option value="triennio">Triennio</option></select></div>
+        <div class="form-group"><label>2. Partita</label><select id="mvp-match" class="form-control" onchange="updateMvpTeams()" disabled><option value="">Prima scegli il girone</option></select></div>
+        <div id="mvp-team-area" class="mvp-choice-area" style="display:none;"><label>3. Scegli la squadra</label><div id="mvp-team-cards" class="mvp-team-cards"></div></div>
+        <div id="mvp-player-area" style="display:none;">
+          <label>4. Scegli il giocatore</label>
+          <input id="mvp-player-search" class="form-control" type="search" placeholder="Cerca il nome del giocatore..." oninput="filterMvpPlayers()" style="margin:.55rem 0 .8rem;">
+          <div id="mvp-player-cards" class="mvp-player-cards"></div>
+          <p id="mvp-selected-player" class="hint-text"></p>
+        </div>
+        <button id="mvp-vote-button" class="btn-action" onclick="castMvpVote()" disabled><i class="fa-solid fa-check"></i> Conferma voto</button>
         <p id="mvp-message" class="hint-text" aria-live="polite"></p>
       </div>
       <div class="mvp-panel">
@@ -852,8 +870,8 @@
     onSnapshot(docRef, (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
-        state.biennio = data.biennio || [];
-        state.triennio = data.triennio || [];
+        state.biennio = (data.biennio || []).map(m => ({...m, scorers: Array.isArray(m.scorers) ? m.scorers : []}));
+        state.triennio = (data.triennio || []).map(m => ({...m, scorers: Array.isArray(m.scorers) ? m.scorers : []}));
         state.squadre = data.squadre || {};
         state.mvpVotes = Array.isArray(data.mvpVotes) ? data.mvpVotes : [];
         if (Array.isArray(data.classiBiennio)) teamsBiennio = data.classiBiennio;
@@ -1059,17 +1077,20 @@
         .filter(m => m.hScore !== null && m.aScore !== null && m.hScore !== '' && m.aScore !== '');
     }
 
+    let selectedMvpTeam = '';
+    let selectedMvpPlayer = '';
+
     window.updateMvpMatches = function() {
       const division = document.getElementById('mvp-division').value;
       const matchSelect = document.getElementById('mvp-match');
-      const teamSelect = document.getElementById('mvp-team');
-      const playerSelect = document.getElementById('mvp-player');
+      const teamArea = document.getElementById('mvp-team-area');
+      const playerArea = document.getElementById('mvp-player-area');
       matchSelect.innerHTML = '<option value="">Seleziona una partita</option>';
-      teamSelect.innerHTML = '<option value="">Prima scegli la partita</option>';
-      playerSelect.innerHTML = '<option value="">Prima scegli la squadra</option>';
+      teamArea.style.display = 'none'; playerArea.style.display = 'none';
+      selectedMvpTeam = ''; selectedMvpPlayer = '';
+      document.getElementById('mvp-vote-button').disabled = true;
+      document.getElementById('mvp-message').textContent = '';
       matchSelect.disabled = !division;
-      teamSelect.disabled = true;
-      playerSelect.disabled = true;
       if (!division) return;
       const matches = completedMatches(division);
       matches.forEach(m => {
@@ -1081,35 +1102,64 @@
 
     window.updateMvpTeams = function() {
       const division = document.getElementById('mvp-division').value;
-      const index = Number(document.getElementById('mvp-match').value);
-      const match = state[division]?.[index];
-      const select = document.getElementById('mvp-team');
-      select.innerHTML = '<option value="">Seleziona la squadra</option>';
-      document.getElementById('mvp-player').innerHTML = '<option value="">Prima scegli la squadra</option>';
-      document.getElementById('mvp-player').disabled = true;
-      if (!match) { select.disabled = true; return; }
-      [match.home, match.away].forEach(t => select.add(new Option(t, t)));
-      select.disabled = false;
+      const indexValue = document.getElementById('mvp-match').value;
+      const match = indexValue === '' ? null : state[division]?.[Number(indexValue)];
+      const area = document.getElementById('mvp-team-area');
+      const cards = document.getElementById('mvp-team-cards');
+      document.getElementById('mvp-player-area').style.display = 'none';
+      document.getElementById('mvp-vote-button').disabled = true;
+      selectedMvpTeam = ''; selectedMvpPlayer = '';
+      if (!match) { area.style.display = 'none'; return; }
+      area.style.display = 'block';
+      cards.innerHTML = [match.home, match.away].map(team => {
+        const n = (state.squadre[team]?.players || []).length;
+        return `<button type="button" class="mvp-team-card" data-team="${escapeHtml(team)}" onclick="selectMvpTeam(this.dataset.team)"><i class="fa-solid fa-shield-halved"></i> ${escapeHtml(team)}<small>${n} giocatori in rosa</small></button>`;
+      }).join('');
+      document.getElementById('mvp-message').textContent = '';
     };
 
-    window.updateMvpPlayers = function() {
-      const team = document.getElementById('mvp-team').value;
-      const select = document.getElementById('mvp-player');
-      select.innerHTML = '<option value="">Seleziona il giocatore</option>';
+    window.selectMvpTeam = function(team) {
+      selectedMvpTeam = team; selectedMvpPlayer = '';
+      document.querySelectorAll('.mvp-team-card').forEach(el => el.classList.toggle('selected', el.textContent.trim().startsWith(team)));
       const players = state.squadre[team]?.players || [];
-      players.forEach(p => select.add(new Option(p, p)));
-      select.disabled = players.length === 0;
-      document.getElementById('mvp-message').textContent = players.length ? '' : 'La rosa di questa classe non è ancora stata inserita.';
+      const area = document.getElementById('mvp-player-area');
+      area.style.display = 'block';
+      document.getElementById('mvp-player-search').value = '';
+      document.getElementById('mvp-selected-player').textContent = '';
+      document.getElementById('mvp-vote-button').disabled = true;
+      renderMvpPlayerCards(players);
+      document.getElementById('mvp-message').textContent = players.length ? '' : `La rosa della ${team} non è ancora stata inserita.`;
+    };
+
+    function renderMvpPlayerCards(players) {
+      const target = document.getElementById('mvp-player-cards');
+      if (!players.length) { target.innerHTML = '<p class="hint-text">Nessun giocatore trovato.</p>'; return; }
+      target.innerHTML = players.map(player => `<button type="button" class="mvp-player-card ${selectedMvpPlayer === player ? 'selected' : ''}" data-player="${escapeHtml(player)}" onclick="selectMvpPlayer(this.dataset.player)"><i class="fa-regular fa-user"></i> ${escapeHtml(player)}</button>`).join('');
+    }
+
+    window.filterMvpPlayers = function() {
+      if (!selectedMvpTeam) return;
+      const query = document.getElementById('mvp-player-search').value.trim().toLowerCase();
+      const players = state.squadre[selectedMvpTeam]?.players || [];
+      renderMvpPlayerCards(players.filter(p => String(p).toLowerCase().includes(query)));
+    };
+
+    window.selectMvpPlayer = function(player) {
+      selectedMvpPlayer = player;
+      window.filterMvpPlayers();
+      document.getElementById('mvp-selected-player').textContent = `Hai selezionato: ${player}`;
+      document.getElementById('mvp-vote-button').disabled = false;
+      document.getElementById('mvp-message').textContent = '';
     };
 
     window.castMvpVote = async function() {
       const division = document.getElementById('mvp-division').value;
       const matchIndex = document.getElementById('mvp-match').value;
-      const team = document.getElementById('mvp-team').value;
-      const player = document.getElementById('mvp-player').value;
+      const team = selectedMvpTeam;
+      const player = selectedMvpPlayer;
       const message = document.getElementById('mvp-message');
       if (!division || matchIndex === '' || !team || !player) {
-        message.textContent = 'Completa tutti i passaggi prima di votare.';
+        message.textContent = 'Scegli la partita, la squadra e il giocatore prima di votare.';
         return;
       }
       const match = state[division][Number(matchIndex)];
@@ -1123,10 +1173,10 @@
       try {
         await saveDataSilent();
         message.textContent = 'Voto registrato! Grazie per aver partecipato.';
+        document.getElementById('mvp-vote-button').disabled = true;
         renderMvpResults();
       } catch (error) {
-        state.mvpVotes.pop();
-        localStorage.removeItem(voteKey);
+        state.mvpVotes.pop(); localStorage.removeItem(voteKey);
         message.textContent = 'Non è stato possibile registrare il voto. Riprova.';
       }
     };
@@ -1211,55 +1261,95 @@
         container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem; text-align:center; padding:1.2rem;">Nessuna partita in programma.</p>`;
         return;
       }
-      container.innerHTML = list.map((m, idx) => `
+      container.innerHTML = list.map((m, idx) => {
+        const scorers = Array.isArray(m.scorers) ? m.scorers : [];
+        const scorerCounts = scorers.reduce((acc, name) => { acc[name] = (acc[name] || 0) + 1; return acc; }, {});
+        const scorerText = Object.entries(scorerCounts).map(([name, goals]) => `${escapeHtml(name)}${goals > 1 ? ` ×${goals}` : ''}`).join(' · ');
+        return `
         <div class="match-card">
           <div class="match-info-side">
-            <span><i class="fa-regular fa-calendar"></i> ${m.date || 'Da definire'}</span>
-            <span><i class="fa-regular fa-clock"></i> ${m.time || 'Da definire'}</span>
+            <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(m.date || 'Da definire')}</span>
+            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(m.time || 'Da definire')}</span>
           </div>
           <div class="match-teams">
-            <span>${m.home}</span>
+            <span>${escapeHtml(m.home)}</span>
             <div class="match-score-inputs">
-              <input type="number" class="score-input" value="${m.hScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'hScore', this.value)">
+              <input type="number" min="0" class="score-input" value="${m.hScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'hScore', this.value)">
               <span>-</span>
-              <input type="number" class="score-input" value="${m.aScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'aScore', this.value)">
+              <input type="number" min="0" class="score-input" value="${m.aScore ?? ''}" ${isAdmin ? '' : 'disabled'} onchange="updateScore('${type}', ${idx}, 'aScore', this.value)">
             </div>
-            <span>${m.away}</span>
+            <span>${escapeHtml(m.away)}</span>
           </div>
-          ${isAdmin ? `<button class="btn-action btn-delete" onclick="deleteMatch('${type}', ${idx})"><i class="fa-solid fa-trash"></i></button>` : ''}
-        </div>
-      `).join('');
+          ${scorerText ? `<div class="match-scorers"><i class="fa-solid fa-futbol"></i> Marcatori: ${scorerText}</div>` : `<div class="match-scorers">${isAdmin ? 'Nessun marcatore inserito.' : 'Marcatori non ancora inseriti.'}</div>`}
+          ${isAdmin ? `
+            <div class="scorer-admin">
+              <label for="scorer-${type}-${idx}">Inserisci un marcatore (aggiungi una volta per ogni gol)</label>
+              <div class="scorer-admin-row">
+                <input id="scorer-${type}-${idx}" class="form-control" type="text" maxlength="70" placeholder="Nome e cognome del marcatore">
+                <button type="button" class="btn-action" onclick="addScorer('${type}', ${idx})"><i class="fa-solid fa-plus"></i> Aggiungi</button>
+              </div>
+              ${scorers.length ? `<div class="scorer-list">${scorers.map((name, scorerIdx) => `<span class="scorer-chip">${escapeHtml(name)} <button type="button" title="Rimuovi marcatore" onclick="removeScorer('${type}', ${idx}, ${scorerIdx})">×</button></span>`).join('')}</div>` : ''}
+            </div>
+            <button class="btn-action btn-delete" onclick="deleteMatch('${type}', ${idx})"><i class="fa-solid fa-trash"></i> Elimina partita</button>
+          ` : ''}
+        </div>`;
+      }).join('');
     }
 
-    window.addMatch = function(type) {
+    window.addScorer = async function(type, idx) {
+      if (!isAdmin) return;
+      const input = document.getElementById(`scorer-${type}-${idx}`);
+      const name = input?.value.trim();
+      if (!name) { alert('Scrivi il nome del marcatore.'); return; }
+      const match = state[type]?.[idx];
+      if (!match) return;
+      if (!Array.isArray(match.scorers)) match.scorers = [];
+      match.scorers.push(name);
+      try { await saveDataSilent(); renderMatches(type); }
+      catch (error) { match.scorers.pop(); alert('Errore nel salvataggio del marcatore.'); renderMatches(type); }
+    };
+
+    window.removeScorer = async function(type, idx, scorerIdx) {
+      if (!isAdmin) return;
+      const match = state[type]?.[idx];
+      if (!match || !Array.isArray(match.scorers)) return;
+      const removed = match.scorers.splice(scorerIdx, 1);
+      try { await saveDataSilent(); renderMatches(type); }
+      catch (error) { match.scorers.splice(scorerIdx, 0, ...removed); alert('Errore durante la rimozione.'); renderMatches(type); }
+    };
+
+    window.addMatch = async function(type) {
       if (!isAdmin) return;
       const home = document.getElementById(`${type}-home`).value;
       const away = document.getElementById(`${type}-away`).value;
       const date = document.getElementById(`${type}-date`).value;
       const time = document.getElementById(`${type}-time`).value;
-
-      if (home === away) { alert("Una squadra non può giocare contro se stessa!"); return; }
-
-      state[type].push({ home, away, date, time, hScore: null, aScore: null });
+      if (!home || !away || home === away) { alert("Seleziona due squadre diverse."); return; }
+      state[type].push({ home, away, date, time, hScore: null, aScore: null, scorers: [] });
       renderMatches(type);
       renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
       renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
-      alert("Partita aggiunta!");
+      try { await saveDataSilent(); alert("Partita aggiunta!"); }
+      catch (error) { alert("Partita aggiunta in pagina, ma non è stato possibile salvarla online."); }
     };
 
-    window.updateScore = function(type, idx, key, val) {
+    window.updateScore = async function(type, idx, key, val) {
       if (!isAdmin) return;
-      state[type][idx][key] = val === "" ? null : parseInt(val);
+      state[type][idx][key] = val === "" ? null : Math.max(0, parseInt(val, 10) || 0);
       renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
       renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
+      try { await saveDataSilent(); }
+      catch (error) { alert('Non è stato possibile salvare il risultato.'); }
     };
 
-    window.deleteMatch = function(type, idx) {
+    window.deleteMatch = async function(type, idx) {
       if (!isAdmin) return;
+      if (!confirm('Vuoi eliminare questa partita?')) return;
       state[type].splice(idx, 1);
       renderMatches(type);
       renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
       renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
+      try { await saveDataSilent(); } catch (error) { alert('Errore durante il salvataggio.'); }
     };
 
     function escapeHtml(value) {
