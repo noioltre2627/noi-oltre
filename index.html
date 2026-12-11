@@ -389,7 +389,11 @@
     .standings-legend span { display:inline-flex; align-items:center; gap:.3rem; }
     @media(max-width:600px) { .standings-table th,.standings-table td { padding:.7rem .55rem; } .standings-caption { width:100%; } }
 
-    .matches-list { display: grid; gap: 0.8rem; }
+    .matches-list { display: grid; gap: 1.1rem; }
+    .calendar-day-group { display:grid; gap:.75rem; }
+    .calendar-day-title { display:flex; align-items:center; gap:.65rem; padding:.75rem 1rem; border-radius:12px; background:linear-gradient(100deg,rgba(16,185,129,.18),rgba(22,30,46,.65)); border:1px solid rgba(16,185,129,.3); color:#a7f3d0; font-size:1.05rem; font-weight:900; letter-spacing:.3px; }
+    .calendar-day-title i { color:var(--accent-green); }
+    .calendar-day-matches { display:grid; gap:.75rem; }
     .match-card {
       background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px;
       padding: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap;
@@ -1318,7 +1322,25 @@
         container.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem; text-align:center; padding:1.2rem;">Nessuna partita in programma.</p>`;
         return;
       }
-      container.innerHTML = list.map((m, idx) => {
+
+      const calendarDays = [
+        { date: '2026-12-16', label: '16 dicembre' },
+        { date: '2026-12-17', label: '17 dicembre' },
+        { date: '2026-12-18', label: '18 dicembre' },
+        { date: '2026-12-21', label: '21 dicembre' }
+      ];
+      const groups = new Map(calendarDays.map(day => [day.date, { label: day.label, matches: [] }]));
+      const otherDates = new Map();
+      list.forEach((match, idx) => {
+        const date = match.date || 'Da definire';
+        if (groups.has(date)) groups.get(date).matches.push({ match, idx });
+        else {
+          if (!otherDates.has(date)) otherDates.set(date, []);
+          otherDates.get(date).push({ match, idx });
+        }
+      });
+
+      function renderMatchCard(m, idx) {
         const scorers = Array.isArray(m.scorers) ? m.scorers : [];
         const scorerCounts = new Map();
         scorers.forEach(item => {
@@ -1375,7 +1397,19 @@
             <button class="btn-action btn-delete" onclick="deleteMatch('${type}', ${idx})"><i class="fa-solid fa-trash"></i> Elimina partita</button>
           ` : ''}
         </div>`;
-      }).join('');
+      }
+
+      let html = '';
+      calendarDays.forEach(day => {
+        const group = groups.get(day.date);
+        if (!group.matches.length) return;
+        html += `<section class="calendar-day-group"><h3 class="calendar-day-title"><i class="fa-solid fa-calendar-day"></i>${day.label}</h3><div class="calendar-day-matches">${group.matches.map(({match, idx}) => renderMatchCard(match, idx)).join('')}</div></section>`;
+      });
+      otherDates.forEach((matches, date) => {
+        const label = date === 'Da definire' ? 'Data da definire' : date;
+        html += `<section class="calendar-day-group"><h3 class="calendar-day-title"><i class="fa-solid fa-calendar-day"></i>${escapeHtml(label)}</h3><div class="calendar-day-matches">${matches.map(({match, idx}) => renderMatchCard(match, idx)).join('')}</div></section>`;
+      });
+      container.innerHTML = html || `<p class="hint-text">Nessuna partita in programma.</p>`;
     }
 
     window.addScorer = async function(type, idx) {
