@@ -468,8 +468,181 @@
     .scorer-list { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.55rem; }
     .scorer-chip { display:inline-flex; align-items:center; gap:.35rem; padding:.3rem .55rem; border-radius:20px; background:rgba(34,197,94,.12); color:var(--text-main); font-size:.8rem; }
     .scorer-chip button { border:0; background:transparent; color:#f87171; cursor:pointer; padding:0 .1rem; }
-    .match-scorers { grid-column:1/-1; color:var(--text-muted); font-size:.82rem; padding:.35rem 0; }
+    .match-scorers-panel {
+      grid-column:1/-1; width:100%; display:flex; flex-direction:column; gap:.65rem;
+      margin-top:.25rem; padding:.8rem .9rem; border:1px solid rgba(148,163,184,.16);
+      border-radius:12px; background:rgba(2,6,23,.28);
+    }
+    .match-scorers-heading {
+      display:flex; align-items:center; gap:.45rem; color:#e2e8f0;
+      font-size:.76rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase;
+    }
+    .match-scorers-heading i { color:var(--accent-green); }
+    .match-scorers-groups { display:flex; flex-wrap:wrap; gap:.55rem; }
+    .match-scorer-class {
+      display:flex; align-items:center; flex-wrap:wrap; gap:.45rem;
+      padding:.45rem .6rem; border-radius:10px; background:rgba(16,185,129,.08);
+      border:1px solid rgba(16,185,129,.2); min-width:0;
+    }
+    .match-scorer-class-name {
+      display:inline-flex; align-items:center; justify-content:center; min-width:38px;
+      padding:.22rem .45rem; border-radius:7px; color:#a7f3d0; font-size:.76rem;
+      font-weight:900; background:rgba(16,185,129,.16); border:1px solid rgba(16,185,129,.24);
+    }
+    .match-scorer-names { color:var(--text-main); font-size:.84rem; line-height:1.45; }
+    .match-scorers-empty { grid-column:1/-1; width:100%; color:var(--text-muted); font-size:.82rem; padding:.5rem .2rem; }
+    @media(max-width:600px) {
+      .match-scorers-panel { padding:.7rem; }
+      .match-scorer-class { width:100%; }
+      .match-scorer-names { font-size:.82rem; }
+    }
     .anchor-target { scroll-margin-top:125px; }
+
+    /* HEADER: logo a sinistra, navigazione e Admin a destra */
+    header {
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      flex-flow: row nowrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.1rem 2rem;
+    }
+    .brand {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: .8rem;
+      min-width: max-content;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .brand-logo-img {
+      display: block;
+      flex: 0 0 44px;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    .brand-title {
+      display: block;
+      flex: 0 0 auto;
+      white-space: nowrap;
+      font-size: 1.4rem;
+    }
+    .header-right {
+      display: flex;
+      flex: 1 1 auto;
+      min-width: 0;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 1rem;
+    }
+    header nav {
+      display: flex;
+      flex: 0 1 auto;
+      min-width: 0;
+      flex-flow: row nowrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: .3rem;
+    }
+    header .nav-btn {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      padding: .5rem .72rem;
+      font-size: .9rem;
+    }
+    .admin-controls {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: flex-end;
+      gap: .5rem;
+    }
+
+    /* HOME: area centrale uniforme, senza spostamenti laterali */
+    .container {
+      display: block;
+      width: min(1240px, calc(100% - 3rem));
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.5rem 0;
+      position: relative;
+      left: auto;
+      right: auto;
+      transform: none;
+    }
+    .page, .page.active, #page-home {
+      width: 100%;
+      min-width: 0;
+      margin-left: auto;
+      margin-right: auto;
+      left: auto;
+      right: auto;
+    }
+    #page-home {
+      text-align: center;
+    }
+    #page-home > .hero,
+    #page-home > .countdown-section,
+    #page-home > .social-section-title,
+    #page-home > .social-cards {
+      width: 100%;
+      max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      position: relative;
+      left: auto;
+      right: auto;
+      transform: none;
+    }
+    #page-home .hero,
+    #page-home .countdown-section { text-align: center; }
+    #page-home .hero-quote { margin-left: auto; margin-right: auto; }
+    #page-home .countdown-container { justify-content: center; }
+    #page-home .social-section-title { text-align: center; }
+    #page-home .social-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    #page-home .social-card { min-width: 0; }
+
+    @media (max-width: 1180px) {
+      header {
+        flex-wrap: wrap;
+        justify-content: space-between;
+      }
+      .brand { margin-right: auto; }
+      .header-right {
+        flex: 1 1 100%;
+        width: 100%;
+        justify-content: space-between;
+      }
+      header nav {
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+    }
+    @media (max-width: 700px) {
+      header { padding: .9rem 1rem; }
+      .header-right { flex-direction: column; align-items: stretch; gap: .65rem; }
+      header nav { width: 100%; justify-content: center; }
+      header .nav-btn { padding: .48rem .58rem; font-size: .82rem; }
+      .admin-controls { width: 100%; justify-content: center; }
+      .container { width: calc(100% - 1.5rem); padding: 1rem 0; }
+      #page-home .hero { padding: 2rem 1rem; }
+      #page-home .countdown-section { padding: 1.5rem .8rem; }
+      #page-home .social-cards { grid-template-columns: minmax(0, 1fr); }
+    }
 
   </style>
 
@@ -1156,7 +1329,23 @@
           const row = scorerCounts.get(key) || { name, team, goals: 0 };
           row.goals += 1; scorerCounts.set(key, row);
         });
-        const scorerText = Array.from(scorerCounts.values()).map(item => `${escapeHtml(item.name)}${item.team ? ` (${escapeHtml(item.team)})` : ''}${item.goals > 1 ? ` ×${item.goals}` : ''}`).join(' · ');
+        const scorersByClass = new Map();
+        Array.from(scorerCounts.values()).forEach(item => {
+          const className = item.team || 'Altra classe';
+          if (!scorersByClass.has(className)) scorersByClass.set(className, []);
+          scorersByClass.get(className).push(item);
+        });
+        const scorerDisplay = scorersByClass.size
+          ? `<div class="match-scorers-panel">
+              <div class="match-scorers-heading"><i class="fa-solid fa-futbol"></i> Marcatori</div>
+              <div class="match-scorers-groups">${Array.from(scorersByClass.entries()).map(([className, players]) => `
+                <div class="match-scorer-class">
+                  <span class="match-scorer-class-name">${escapeHtml(className)}</span>
+                  <span class="match-scorer-names">${players.map(player => `${escapeHtml(player.name)}${player.goals > 1 ? ` <strong>×${player.goals}</strong>` : ''}`).join(', ')}</span>
+                </div>`).join('')}
+              </div>
+            </div>`
+          : `<div class="match-scorers-empty">${isAdmin ? 'Nessun marcatore inserito.' : 'Marcatori non ancora inseriti.'}</div>`;
         return `
         <div class="match-card">
           <div class="match-info-side">
@@ -1172,7 +1361,7 @@
             </div>
             <span>${escapeHtml(m.away)}</span>
           </div>
-          ${scorerText ? `<div class="match-scorers"><i class="fa-solid fa-futbol"></i> Marcatori: ${scorerText}</div>` : `<div class="match-scorers">${isAdmin ? 'Nessun marcatore inserito.' : 'Marcatori non ancora inseriti.'}</div>`}
+          ${scorerDisplay}
           ${isAdmin ? `
             <div class="scorer-admin">
               <label for="scorer-${type}-${idx}">Inserisci chi ha segnato (una registrazione per ogni gol)</label>
