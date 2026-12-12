@@ -443,6 +443,17 @@
     .signup-modal.open { display:flex; }
     .signup-modal-content { width:min(440px,100%); background:#151e2e; border:1px solid var(--card-border); border-radius:16px; padding:1.3rem; box-shadow:0 20px 60px #000; }
     .signup-modal-content .form-group { margin:.7rem 0; }
+    .signup-admin-btn { background:rgba(245,158,11,.14); border:1px solid var(--accent-gold); color:var(--accent-gold); padding:.5rem .85rem; border-radius:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:.45rem; }
+    .signup-admin-btn:hover { background:rgba(245,158,11,.24); }
+    .signup-admin-page { margin-top:.5rem; }
+    .signup-admin-toolbar { display:flex; gap:.7rem; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:1rem 0; }
+    .signup-admin-toolbar .form-control { min-width:min(280px,100%); }
+    .signup-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.8rem; margin:1rem 0; }
+    .signup-stat { background:var(--card-bg); border:1px solid var(--card-border); border-radius:14px; padding:1rem; }
+    .signup-stat strong { display:block; font-size:1.8rem; color:var(--accent-green); }
+    .signup-stat span { color:var(--text-muted); font-size:.8rem; }
+    .signup-empty { color:var(--text-muted); text-align:center; padding:2rem 1rem; }
+    .signup-delete { background:var(--accent-red); color:#fff; border:0; border-radius:7px; padding:.4rem .6rem; cursor:pointer; }
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -674,6 +685,7 @@
         <button class="nav-btn" onclick="showPage('squadre')"><i class="fa-solid fa-people-group"></i> Squadre</button>
         <button class="nav-btn" onclick="showPage('marcatori')"><i class="fa-solid fa-futbol"></i> Marcatori</button>
         <button class="nav-btn" onclick="showPage('corsi')"><i class="fa-solid fa-calendar-days"></i> Corsi</button>
+        <button id="nav-iscrizioni-admin" class="nav-btn" style="display:none" onclick="showPage('iscrizioni-admin')"><i class="fa-solid fa-clipboard-list"></i> Iscrizioni</button>
       </nav>
       <div class="admin-controls">
         <button id="save-cloud-btn" class="save-cloud-btn" onclick="manualSaveData()"><i class="fa-solid fa-cloud-arrow-up"></i> Salva</button>
@@ -866,10 +878,30 @@
       <h2 class="section-title"><i class="fa-solid fa-graduation-cap"></i> Programma Corsi</h2>
       <div id="course-admin-panel" class="course-admin-panel form-container"></div>
       <div id="day-selector-container" class="day-selector"></div>
-
       <div id="all-day-container" style="margin-bottom: 1.5rem;"></div>
-
       <div id="slots-container" class="slots-grid"></div>
+    </div>
+
+    <!-- PAGINA RISERVATA: VISIBILE SOLO ALL'ACCOUNT AMMINISTRATORE AUTORIZZATO -->
+    <div id="page-iscrizioni-admin" class="page signup-admin-page">
+      <h2 class="section-title"><i class="fa-solid fa-shield-halved"></i> Gestione iscrizioni</h2>
+      <p class="hint-text">Area riservata agli organizzatori. Le iscrizioni degli studenti sono visibili soltanto agli account autorizzati.</p>
+      <div class="signup-stats">
+        <div class="signup-stat"><strong id="signup-total">0</strong><span>Iscrizioni totali</span></div>
+        <div class="signup-stat"><strong id="signup-courses-total">0</strong><span>Corsi con iscritti</span></div>
+        <div class="signup-stat"><strong id="signup-classes-total">0</strong><span>Classi coinvolte</span></div>
+      </div>
+      <div class="signup-admin-toolbar">
+        <input id="signup-search" class="form-control" placeholder="Cerca nome, classe o corso..." oninput="renderAdminSignups()">
+        <button class="btn-action" onclick="exportAdminSignups()"><i class="fa-solid fa-file-csv"></i> Esporta CSV</button>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>Studente</th><th>Classe</th><th>Corso</th><th>Giornata</th><th>Orario</th><th>Data iscrizione</th><th></th></tr></thead>
+          <tbody id="admin-signups-table"><tr><td colspan="7" class="signup-empty">Caricamento iscrizioni...</td></tr></tbody>
+        </table>
+      </div>
+      <p id="admin-signups-status" class="hint-text"></p>
     </div>
 
   </div>
@@ -891,7 +923,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getFirestore, doc, onSnapshot, setDoc, collection, addDoc, query, orderBy, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDSEr-lge9gW1UdNdtytPaqOq6tiW7vZN4",
@@ -905,6 +938,14 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    const ADMIN_EMAILS = ["cristinagalati01@gmail.com"];
+    const signupsCollection = collection(db, "iscrizioni");
+    let isAdmin = false;
+    let adminSignups = [];
+    let stopSignupsListener = null;
+    let sharedDataExists = false;
 
     let teamsBiennio = ["1E", "1D", "1B", "1F", "2A", "2E", "2F", "2D", "2B", "2G"];
     let teamsTriennio = ["3A", "3F", "3E", "3D", "3G", "3B", "4C", "4E", "4A", "4F", "5D", "5E", "5A", "5F"];
@@ -927,10 +968,6 @@
     };
     
     let previousStandings = { biennio: {}, triennio: {} };
-    let isAdmin = false;
-    const ADMIN_PASSWORD = "noioltre2026";
-    // Incolla qui l'URL della Web App di Google Apps Script dopo averla pubblicata.
-    const APPS_SCRIPT_URL = "INSERISCI_QUI_URL_GOOGLE_APPS_SCRIPT";
     let pendingSignup = null;
 
     // Il countdown resta visibile; quando arriva a zero mostra il messaggio sotto ai numeri.
@@ -986,6 +1023,7 @@
     };
 
     window.showPage = function(pageId) {
+      if (pageId === 'iscrizioni-admin' && !isAdmin) { alert('Area riservata agli amministratori.'); return; }
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       
@@ -1000,22 +1038,55 @@
       }
     };
 
-    window.toggleAdmin = function() {
-      if (!isAdmin) {
-        const pass = prompt("Inserisci la password Admin:");
-        if (pass === ADMIN_PASSWORD) {
-          isAdmin = true;
-          alert("Accesso Admin consentito!");
-        } else if (pass !== null) {
-          alert("Password errata!");
-          return;
-        }
-      } else {
-        isAdmin = false;
-        alert("Sei uscito dalla modalità Admin.");
+    window.toggleAdmin = async function() {
+      if (auth.currentUser && isAdmin) {
+        try { await signOut(auth); }
+        catch (e) { alert("Non è stato possibile uscire dall'area amministratore."); }
+        return;
       }
-      updateAdminUI();
+      try {
+        const result = await signInWithPopup(auth, googleProvider);
+        const email = (result.user.email || "").toLowerCase();
+        if (!ADMIN_EMAILS.includes(email) || !result.user.emailVerified) {
+          await signOut(auth);
+          alert("Questo account Google non è autorizzato ad accedere all'area amministratore.");
+        }
+      } catch (e) {
+        console.error(e);
+        if (e.code !== "auth/popup-closed-by-user") alert("Accesso non riuscito. Controlla la configurazione di Google Authentication su Firebase.");
+      }
     };
+
+    onAuthStateChanged(auth, (user) => {
+      const email = (user?.email || "").toLowerCase();
+      const authorized = !!user && user.emailVerified && ADMIN_EMAILS.includes(email);
+      if (user && !authorized) {
+        signOut(auth).catch(console.error);
+        isAdmin = false;
+        alert("Account non autorizzato.");
+        return;
+      }
+      isAdmin = authorized;
+      updateAdminUI();
+      const adminNav = document.getElementById('nav-iscrizioni-admin');
+      if (adminNav) adminNav.style.display = isAdmin ? 'flex' : 'none';
+      const btn = document.getElementById('admin-btn');
+      if (btn) {
+        btn.innerHTML = isAdmin ? '<i class="fa-solid fa-lock-open"></i> Esci Admin' : '<i class="fa-solid fa-lock"></i> Admin';
+        btn.classList.toggle('logged-in', isAdmin);
+      }
+      if (isAdmin) {
+        startAdminSignupsListener();
+        if (!sharedDataExists) saveDataSilent().catch(err => console.error('Inizializzazione dati non riuscita:', err));
+      } else {
+        if (stopSignupsListener) stopSignupsListener();
+        stopSignupsListener = null;
+        adminSignups = [];
+        const active = document.getElementById('page-iscrizioni-admin');
+        if (active?.classList.contains('active')) showPage('home');
+        renderAdminSignups();
+      }
+    });
 
     function updateAdminUI() {
       const btn = document.getElementById('admin-btn');
@@ -1032,14 +1103,12 @@
         if (panel) panel.classList.toggle('admin-visible', isAdmin);
       });
       if (isAdmin) {
-        btn.innerHTML = `<i class="fa-solid fa-lock-open"></i> Admin`;
-        btn.classList.add('logged-in');
-        saveBtn.classList.add('admin-visible');
+        if (btn) { btn.innerHTML = `<i class="fa-solid fa-lock-open"></i> Esci Admin`; btn.classList.add('logged-in'); }
+        if (saveBtn) saveBtn.classList.add('admin-visible');
         document.querySelectorAll('.form-container').forEach(el => el.classList.add('admin-visible'));
       } else {
-        btn.innerHTML = `<i class="fa-solid fa-lock"></i> Admin`;
-        btn.classList.remove('logged-in');
-        saveBtn.classList.remove('admin-visible');
+        if (btn) { btn.innerHTML = `<i class="fa-solid fa-lock"></i> Admin`; btn.classList.remove('logged-in'); }
+        if (saveBtn) saveBtn.classList.remove('admin-visible');
         document.querySelectorAll('.form-container').forEach(el => el.classList.remove('admin-visible'));
       }
       renderAll();
@@ -1047,6 +1116,7 @@
 
     const docRef = doc(db, "torneo", "data");
     onSnapshot(docRef, (snapshot) => {
+      sharedDataExists = snapshot.exists();
       if (snapshot.exists()) {
         const data = snapshot.data();
         state.biennio = (data.biennio || []).map(m => ({...m, scorers: Array.isArray(m.scorers) ? m.scorers : []}));
@@ -1079,8 +1149,8 @@
         if (dateInput) dateInput.value = state.targetDate;
         if (endDateInput) endDateInput.value = state.endDate || '';
         updateCountdown();
-      } else {
-        saveDataSilent();
+      } else if (isAdmin) {
+        saveDataSilent().catch(err => console.error('Inizializzazione dati non riuscita:', err));
       }
       populateSelects();
       setupTeamEditor();
@@ -1649,20 +1719,92 @@
     };
     window.closeSignupModal = function(){document.getElementById('signup-modal').classList.remove('open');pendingSignup=null;};
     window.submitCourseSignup = async function() {
-      if(!pendingSignup)return;
+      if(!pendingSignup) return;
       const name=document.getElementById('signup-name').value.trim();
       const surname=document.getElementById('signup-surname').value.trim();
       const studentClass=document.getElementById('signup-class').value.trim().toUpperCase();
       const course=state.corsiCatalogo.find(c=>c.id===pendingSignup.courseId);
       const status=document.getElementById('signup-status');
       if(!name||!surname||!studentClass){status.textContent='Compila tutti i campi.';return;}
-      if(APPS_SCRIPT_URL.startsWith('INSERISCI_')){status.textContent='Modulo non ancora collegato: l’amministratore deve configurare Google Sheets.';return;}
-      const payload=new URLSearchParams({name,surname,studentClass,course:course?.title||'',day:state.giorniNomi[pendingSignup.day]||('Giorno '+pendingSignup.day),time:(()=>{const e=(course?.schedule||[]).find(x=>x.day===pendingSignup.day&&x.slot===pendingSignup.slot);return `${timeSlots[pendingSignup.slot].split(' - ')[0]} - ${e?.duration===2&&pendingSignup.slot<3?timeSlots[pendingSignup.slot+1].split(' - ')[1]:timeSlots[pendingSignup.slot].split(' - ')[1]}`;})(),createdAt:new Date().toISOString()});
+      if(!course){status.textContent='Corso non trovato. Riapri il modulo e riprova.';return;}
+      const entry=(course.schedule||[]).find(x=>x.day===pendingSignup.day&&x.slot===pendingSignup.slot);
+      const slot=pendingSignup.slot;
+      const time=`${timeSlots[slot].split(' - ')[0]} - ${entry?.duration===2&&slot<3?timeSlots[slot+1].split(' - ')[1]:timeSlots[slot].split(' - ')[1]}`;
+      status.textContent='Invio iscrizione in corso...';
       try {
-        await fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:payload.toString()});
-        status.textContent='Richiesta di iscrizione inviata. La registrazione comparirà nel foglio degli organizzatori.';
-        setTimeout(closeSignupModal,1800);
-      } catch(err) { status.textContent='Invio non riuscito. Riprova tra poco.'; }
+        await addDoc(signupsCollection, {
+          name: name.slice(0,60),
+          surname: surname.slice(0,60),
+          studentClass: studentClass.slice(0,8),
+          course: String(course.title||'').slice(0,120),
+          day: String(state.giorniNomi[pendingSignup.day]||('Giorno '+pendingSignup.day)).slice(0,40),
+          time: time.slice(0,30),
+          createdAt: serverTimestamp()
+        });
+        status.textContent='Iscrizione registrata correttamente!';
+        document.getElementById('signup-name').value='';
+        document.getElementById('signup-surname').value='';
+        document.getElementById('signup-class').value='';
+        setTimeout(closeSignupModal,1200);
+      } catch(err) {
+        console.error(err);
+        status.textContent='Non è stato possibile salvare l’iscrizione. Riprova tra poco.';
+      }
+    };
+
+    function startAdminSignupsListener() {
+      if (stopSignupsListener) stopSignupsListener();
+      const q = query(signupsCollection, orderBy('createdAt','desc'));
+      stopSignupsListener = onSnapshot(q, (snapshot) => {
+        if (!isAdmin) return;
+        adminSignups = snapshot.docs.map(d => ({ id:d.id, ...d.data() }));
+        renderAdminSignups();
+        const status=document.getElementById('admin-signups-status');
+        if(status) status.textContent='Dati aggiornati in tempo reale.';
+      }, (error) => {
+        console.error(error);
+        const status=document.getElementById('admin-signups-status');
+        if(status) status.textContent='Impossibile caricare le iscrizioni. Controlla le regole di sicurezza di Firebase.';
+      });
+    }
+
+    window.renderAdminSignups = function() {
+      const tbody=document.getElementById('admin-signups-table');
+      if(!tbody) return;
+      if(!isAdmin) {
+        tbody.innerHTML='<tr><td colspan="7" class="signup-empty">Accesso riservato agli amministratori.</td></tr>';
+        return;
+      }
+      const search=(document.getElementById('signup-search')?.value||'').trim().toLowerCase();
+      const filtered=adminSignups.filter(x=>[x.name,x.surname,x.studentClass,x.course,x.day,x.time].join(' ').toLowerCase().includes(search));
+      const courses=new Set(adminSignups.map(x=>x.course).filter(Boolean));
+      const classes=new Set(adminSignups.map(x=>x.studentClass).filter(Boolean));
+      document.getElementById('signup-total').textContent=String(adminSignups.length);
+      document.getElementById('signup-courses-total').textContent=String(courses.size);
+      document.getElementById('signup-classes-total').textContent=String(classes.size);
+      if(!filtered.length) {
+        tbody.innerHTML=`<tr><td colspan="7" class="signup-empty">${adminSignups.length?'Nessun risultato per questa ricerca.':'Non ci sono ancora iscrizioni.'}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML=filtered.map(x=>{
+        const date=x.createdAt?.toDate ? x.createdAt.toDate().toLocaleString('it-IT') : '—';
+        return `<tr><td><strong>${escapeHtml(x.name||'')} ${escapeHtml(x.surname||'')}</strong></td><td>${escapeHtml(x.studentClass||'')}</td><td>${escapeHtml(x.course||'')}</td><td>${escapeHtml(x.day||'')}</td><td>${escapeHtml(x.time||'')}</td><td>${escapeHtml(date)}</td><td><button class="signup-delete" title="Elimina iscrizione" onclick="deleteAdminSignup('${x.id}')"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+      }).join('');
+    };
+
+    window.deleteAdminSignup = async function(id) {
+      if(!isAdmin || !id) return;
+      if(!confirm('Vuoi eliminare questa iscrizione?')) return;
+      try { await deleteDoc(doc(db,'iscrizioni',id)); }
+      catch(e) { console.error(e); alert('Non è stato possibile eliminare l’iscrizione.'); }
+    };
+
+    window.exportAdminSignups = function() {
+      if(!isAdmin) return;
+      const rows=[['Nome','Cognome','Classe','Corso','Giornata','Orario','Data iscrizione'],...adminSignups.map(x=>[x.name,x.surname,x.studentClass,x.course,x.day,x.time,x.createdAt?.toDate?x.createdAt.toDate().toLocaleString('it-IT'):''])];
+      const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+      const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+      const a=document.createElement('a'); a.href=url; a.download='iscrizioni_noi_oltre.csv'; a.click(); URL.revokeObjectURL(url);
     };
 
     window.addAllDayActivity = function() {
