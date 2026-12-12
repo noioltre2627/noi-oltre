@@ -933,32 +933,43 @@
     const APPS_SCRIPT_URL = "INSERISCI_QUI_URL_GOOGLE_APPS_SCRIPT";
     let pendingSignup = null;
 
-    // Il countdown si trasforma in un messaggio quando la cogestione inizia e quando termina.
+    // Il countdown resta visibile; quando arriva a zero mostra il messaggio sotto ai numeri.
     function updateCountdown() {
       const numbers = document.getElementById('countdown-numbers');
       const status = document.getElementById('countdown-status');
       const title = document.querySelector('.countdown-title');
       const now = Date.now();
       const target = new Date(state.targetDate).getTime();
-      const end = state.endDate ? new Date(state.endDate).getTime() : NaN;
-      if (Number.isFinite(end) && now >= end) {
-        if (numbers) numbers.style.display = 'none';
-        if (status) { status.style.display = 'block'; status.textContent = 'Cogestione conclusa – Grazie a tutti per aver partecipato!'; status.style.color = 'var(--accent-gold)'; }
-        if (title) title.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> Alla prossima!';
-        return;
-      }
+
       if (Number.isFinite(target) && now >= target) {
-        if (numbers) numbers.style.display = 'none';
-        if (status) { status.style.display = 'block'; status.textContent = 'La cogestione è iniziata!'; status.style.color = 'var(--accent-green)'; }
-        if (title) title.innerHTML = '<i class="fa-solid fa-bolt"></i> È il nostro momento';
+        if (numbers) numbers.style.display = 'flex';
+        if (status) {
+          status.style.display = 'block';
+          status.textContent = 'La cogestione è iniziata!';
+          status.style.color = 'var(--accent-green)';
+        }
+        ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = '00';
+        });
+        if (title) title.innerHTML = '<i class="fa-solid fa-stopwatch"></i> Inizio Cogestione';
         return;
       }
+
       if (numbers) numbers.style.display = 'flex';
       if (status) status.style.display = 'none';
       if (title) title.innerHTML = '<i class="fa-solid fa-stopwatch"></i> Inizio Cogestione';
       const distance = Math.max(0, Number.isFinite(target) ? target - now : 0);
-      const values = [Math.floor(distance / 86400000), Math.floor((distance % 86400000) / 3600000), Math.floor((distance % 3600000) / 60000), Math.floor((distance % 60000) / 1000)];
-      ['cd-days','cd-hours','cd-mins','cd-secs'].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerText = String(values[i]).padStart(2, '0'); });
+      const values = [
+        Math.floor(distance / 86400000),
+        Math.floor((distance % 86400000) / 3600000),
+        Math.floor((distance % 3600000) / 60000),
+        Math.floor((distance % 60000) / 1000)
+      ];
+      ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = String(values[i]).padStart(2, '0');
+      });
     }
     updateCountdown();
     setInterval(updateCountdown, 1000);
