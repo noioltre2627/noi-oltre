@@ -696,12 +696,13 @@
       <!-- SEZIONE COUNTDOWN SEPARATA -->
       <div class="countdown-section">
         <div class="countdown-title"><i class="fa-solid fa-stopwatch"></i> Inizio Cogestione</div>
-        <div class="countdown-container">
+        <div class="countdown-container" id="countdown-numbers">
           <div class="countdown-box"><div id="cd-days" class="countdown-number">00</div><div class="countdown-label">Giorni</div></div>
           <div class="countdown-box"><div id="cd-hours" class="countdown-number">00</div><div class="countdown-label">Ore</div></div>
           <div class="countdown-box"><div id="cd-mins" class="countdown-number">00</div><div class="countdown-label">Minuti</div></div>
           <div class="countdown-box"><div id="cd-secs" class="countdown-number">00</div><div class="countdown-label">Secondi</div></div>
         </div>
+        <div id="countdown-status" style="display:none;font-size:1.35rem;font-weight:800;color:var(--accent-green);line-height:1.5;"></div>
       </div>
 
       <!-- FORM ADMIN PER MODIFICARE LA DATA DEL COUNTDOWN -->
@@ -713,7 +714,7 @@
             <input type="datetime-local" id="admin-target-date" class="form-control" onchange="updateTargetDate(this.value)">
           </div>
           <div class="form-group" style="grid-column: 1 / -1;">
-            <label>Data e Ora Fine Cogestione (per nascondere il countdown)</label>
+            <label>Data e Ora Fine Cogestione (per mostrare il messaggio finale)</label>
             <input type="datetime-local" id="admin-end-date" class="form-control" onchange="updateEndDate(this.value)">
           </div>
         </div>
@@ -907,7 +908,7 @@
 
     let teamsBiennio = ["1E", "1D", "1B", "1F", "2A", "2E", "2F", "2D", "2B", "2G"];
     let teamsTriennio = ["3A", "3F", "3E", "3D", "3G", "3B", "4C", "4E", "4A", "4F", "5D", "5E", "5A", "5F"];
-    const timeSlots = ["08:00 - 09:00", "09:00 - 10:00", "10:00 - 11:00", "11:00 - 12:00"];
+    const timeSlots = ["08:45 - 09:45", "09:45 - 10:45", "10:45 - 11:45", "11:45 - 12:45"];
 
     let state = { 
       biennio: [], 
@@ -932,25 +933,32 @@
     const APPS_SCRIPT_URL = "INSERISCI_QUI_URL_GOOGLE_APPS_SCRIPT";
     let pendingSignup = null;
 
-    // COUNTDOWN: si nasconde automaticamente dopo la data/ora di fine impostata dall'admin.
+    // Il countdown si trasforma in un messaggio quando la cogestione inizia e quando termina.
     function updateCountdown() {
-      const section = document.querySelector('.countdown-section');
+      const numbers = document.getElementById('countdown-numbers');
+      const status = document.getElementById('countdown-status');
+      const title = document.querySelector('.countdown-title');
       const now = Date.now();
+      const target = new Date(state.targetDate).getTime();
       const end = state.endDate ? new Date(state.endDate).getTime() : NaN;
-      if (section) section.style.display = (Number.isFinite(end) && now >= end) ? 'none' : '';
-      if (Number.isFinite(end) && now >= end) return;
-      const distance = new Date(state.targetDate).getTime() - now;
-      const safeDistance = Math.max(0, Number.isFinite(distance) ? distance : 0);
-      const values = [
-        Math.floor(safeDistance / 86400000),
-        Math.floor((safeDistance % 86400000) / 3600000),
-        Math.floor((safeDistance % 3600000) / 60000),
-        Math.floor((safeDistance % 60000) / 1000)
-      ];
-      ['cd-days','cd-hours','cd-mins','cd-secs'].forEach((id, i) => {
-        const el = document.getElementById(id);
-        if (el) el.innerText = String(values[i]).padStart(2, '0');
-      });
+      if (Number.isFinite(end) && now >= end) {
+        if (numbers) numbers.style.display = 'none';
+        if (status) { status.style.display = 'block'; status.textContent = 'Cogestione conclusa – Grazie a tutti per aver partecipato!'; status.style.color = 'var(--accent-gold)'; }
+        if (title) title.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> Alla prossima!';
+        return;
+      }
+      if (Number.isFinite(target) && now >= target) {
+        if (numbers) numbers.style.display = 'none';
+        if (status) { status.style.display = 'block'; status.textContent = 'La cogestione è iniziata!'; status.style.color = 'var(--accent-green)'; }
+        if (title) title.innerHTML = '<i class="fa-solid fa-bolt"></i> È il nostro momento';
+        return;
+      }
+      if (numbers) numbers.style.display = 'flex';
+      if (status) status.style.display = 'none';
+      if (title) title.innerHTML = '<i class="fa-solid fa-stopwatch"></i> Inizio Cogestione';
+      const distance = Math.max(0, Number.isFinite(target) ? target - now : 0);
+      const values = [Math.floor(distance / 86400000), Math.floor((distance % 86400000) / 3600000), Math.floor((distance % 3600000) / 60000), Math.floor((distance % 60000) / 1000)];
+      ['cd-days','cd-hours','cd-mins','cd-secs'].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerText = String(values[i]).padStart(2, '0'); });
     }
     updateCountdown();
     setInterval(updateCountdown, 1000);
@@ -1048,7 +1056,7 @@
         }
         // Elimina il vecchio quinto giorno e gli eventuali riferimenti a quel giorno.
         delete state.allday.day_5;
-        state.corsiCatalogo = state.corsiCatalogo.map(c => ({...c, schedule: (c.schedule || []).filter(x => x.day >= 1 && x.day <= 4)}));
+        state.corsiCatalogo = state.corsiCatalogo.map(c => ({...c, schedule: (c.schedule || []).filter(x => x.day >= 1 && x.day <= 4).map(x => ({...x, duration: x.duration===2 && Number(x.slot)<3 ? 2 : 1}))}));
         Object.keys(state.corsi).forEach(k => { if (k === 'day_5') delete state.corsi[k]; });
         state.giorniNomi = {1:'Giorno 1',2:'Giorno 2',3:'Giorno 3',4:'Giorno 4', ...(data.giorniNomi || {})};
         delete state.giorniNomi[5];
@@ -1499,12 +1507,13 @@
       if (!isAdmin) { panel.innerHTML=''; panel.classList.remove('admin-visible'); return; }
       panel.classList.add('admin-visible');
       let html = `<h3 style="margin-bottom:.8rem;">Gestione corsi</h3>
-        <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem;">Crea ogni corso una sola volta e seleziona tutti i giorni e gli orari in cui deve comparire. Le modifiche a titolo, aula e docente si applicano a tutte le date selezionate.</p>
+        <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:1rem;">Crea ogni corso una sola volta. Per ciascun giorno scegli la fascia di inizio e se dura una o due ore. La mattinata va dalle 8:45 alle 12:45.</p>
         <button class="btn-action" onclick="addCatalogCourse()"><i class="fa-solid fa-plus"></i> Crea nuovo corso</button>`;
       if (!state.corsiCatalogo.length) html += `<p style="color:var(--text-muted);margin-top:.8rem;">Non hai ancora inserito corsi.</p>`;
       state.corsiCatalogo.forEach(course => {
         const id = escapeHtml(course.id);
         html += `<div class="course-admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.7rem;"><strong style="color:var(--accent-gold);">${escapeHtml(course.title||'Nuovo corso da compilare')}</strong><span style="font-size:.75rem;color:var(--text-muted);">Modifica dettagli e calendario</span></div>
           <div class="form-grid">
             <div class="form-group"><label>Nome corso</label><input class="form-control" value="${escapeHtml(course.title)}" onchange="updateCatalogField('${id}','title',this.value)"></div>
             <div class="form-group"><label>Aula / luogo</label><input class="form-control" value="${escapeHtml(course.room)}" onchange="updateCatalogField('${id}','room',this.value)"></div>
@@ -1512,15 +1521,15 @@
           </div>
           <div class="form-group"><label>Descrizione</label><textarea class="form-control" onchange="updateCatalogField('${id}','desc',this.value)">${escapeHtml(course.desc)}</textarea></div>
           <label class="day-check" style="margin:.7rem 0;color:var(--accent-gold);"><input type="checkbox" ${course.secret?'checked':''} onchange="updateCatalogField('${id}','secret',this.checked)"> Attività riservata (visibile solo admin)</label>
-          <strong style="font-size:.85rem;">Giorni e orari</strong>
-          <div class="day-checks">${[1,2,3,4].map(day => {
+          <div style="margin-top:.8rem;padding:.8rem;border:1px solid var(--card-border);border-radius:10px;"><strong style="font-size:.9rem;">Programmazione per giornata</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.65rem;margin-top:.65rem;">${[1,2,3,4].map(day => {
             const entry = (course.schedule||[]).find(x=>x.day===day);
-            return `<div style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;">
-              <label class="day-check"><input type="checkbox" ${entry?'checked':''} onchange="toggleCourseDay('${id}',${day},this.checked)">${escapeHtml(state.giorniNomi[day]||('Giorno '+day))}</label>
-              ${entry?`<select class="form-control" style="padding:.35rem;max-width:145px;" onchange="setCourseSlot('${id}',${day},this.value)">${timeSlots.map((t,i)=>`<option value="${i}" ${entry.slot===i?'selected':''}>${t}</option>`).join('')}</select>`:''}
+            return `<div style="background:rgba(0,0,0,.2);padding:.65rem;border-radius:9px;border:1px solid var(--card-border);">
+              <label class="day-check" style="font-weight:700;"><input type="checkbox" ${entry?'checked':''} onchange="toggleCourseDay('${id}',${day},this.checked)">${escapeHtml(state.giorniNomi[day]||('Giorno '+day))}</label>
+              ${entry?`<div style="display:grid;gap:.35rem;margin-top:.5rem;"><label style="font-size:.75rem;color:var(--text-muted);">Inizio</label><select class="form-control" onchange="setCourseSlot('${id}',${day},this.value)">${timeSlots.map((t,i)=>`<option value="${i}" ${entry.slot===i?'selected':''}>${t.split(' - ')[0]}</option>`).join('')}</select><label style="font-size:.75rem;color:var(--text-muted);">Durata</label><select class="form-control" onchange="setCourseDuration('${id}',${day},this.value)"><option value="1" ${(entry.duration||1)===1?'selected':''}>1 ora</option><option value="2" ${entry.duration===2?'selected':''} ${entry.slot>=3?'disabled':''}>2 ore</option></select><small style="color:var(--accent-gold);">${timeSlots[entry.slot] ? timeSlots[entry.slot].split(' - ')[0]+' – '+(entry.duration===2 ? (timeSlots[Math.min(entry.slot+1,3)].split(' - ')[1]) : timeSlots[entry.slot].split(' - ')[1]) : ''}</small></div>`:''}
             </div>`;
-          }).join('')}</div>
-          <button class="btn-action btn-delete" style="font-size:.8rem;" onclick="deleteCatalogCourse('${id}')"><i class="fa-solid fa-trash"></i> Elimina corso</button>
+          }).join('')}</div></div>
+          <button class="btn-action btn-delete" style="font-size:.8rem;margin-top:.8rem;" onclick="deleteCatalogCourse('${id}')"><i class="fa-solid fa-trash"></i> Elimina corso</button>
         </div>`;
       });
       panel.innerHTML = html;
@@ -1541,14 +1550,20 @@
       if (!isAdmin) return;
       const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
       course.schedule=course.schedule||[];
-      if(checked) { if(!course.schedule.some(x=>x.day===day)) course.schedule.push({day,slot:0}); }
+      if(checked) { if(!course.schedule.some(x=>x.day===day)) course.schedule.push({day,slot:0,duration:1}); }
       else course.schedule=course.schedule.filter(x=>x.day!==day);
       renderAll();
     };
     window.setCourseSlot = function(id,day,slot) {
       if (!isAdmin) return;
       const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
-      const entry=course.schedule.find(x=>x.day===day); if(entry) entry.slot=Number(slot);
+      const entry=course.schedule.find(x=>x.day===day); if(entry) { entry.slot=Number(slot); if(entry.slot>=3) entry.duration=1; }
+      renderCorsi();
+    };
+    window.setCourseDuration = function(id,day,duration) {
+      if (!isAdmin) return;
+      const course=state.corsiCatalogo.find(c=>c.id===id); if(!course)return;
+      const entry=course.schedule.find(x=>x.day===day); if(entry) entry.duration=Number(duration)===2 && entry.slot<3 ? 2 : 1;
       renderCorsi();
     };
     window.deleteCatalogCourse = function(id) {
@@ -1597,11 +1612,15 @@
         const legacy=(state.corsi[dayKey]||{})[slotIdx]||[];
         let activityHtml=activities.map(course=>{
           const id=escapeHtml(course.id);
-          if(isAdmin) return `<div class="course-item-box ${course.secret?'secret-item':''}"><div class="course-display-title">${escapeHtml(course.title||'Corso da completare')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula da definire')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente da definire')}</span></div><p class="course-display-desc">Gestiscilo dal pannello qui sopra.</p></div>`;
-          return `<div class="course-item-box"><div class="course-display-title">${escapeHtml(course.title||'Attività')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula non specificata')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente non specificato')}</span></div>${course.desc?`<div class="course-display-desc">${escapeHtml(course.desc)}</div>`:''}<button class="signup-btn" onclick="openSignupModal('${id}',${state.currentDay},${slotIdx})">Iscriviti al corso</button></div>`;
+          const entry=(course.schedule||[]).find(x=>x.day===state.currentDay&&x.slot===slotIdx);
+          const duration=entry?.duration===2 && slotIdx<3 ? 2 : 1;
+          const fullTime=`${slot.split(' - ')[0]} - ${duration===2 ? timeSlots[slotIdx+1].split(' - ')[1] : slot.split(' - ')[1]}`;
+          if(isAdmin) return `<div class="course-item-box ${course.secret?'secret-item':''}"><div class="course-display-title">${escapeHtml(course.title||'Corso da completare')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula da definire')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente da definire')}</span><span><i class="fa-regular fa-clock"></i> ${fullTime}</span></div><p class="course-display-desc">${duration===2?'Durata: 2 ore. ':''}Gestiscilo dal pannello qui sopra.</p></div>`;
+          return `<div class="course-item-box"><div class="course-display-title">${escapeHtml(course.title||'Attività')}</div><div class="course-display-info"><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(course.room||'Aula non specificata')}</span><span><i class="fa-solid fa-chalkboard-user"></i> ${escapeHtml(course.prof||'Referente non specificato')}</span><span><i class="fa-regular fa-clock"></i> ${fullTime}</span></div>${course.desc?`<div class="course-display-desc">${escapeHtml(course.desc)}</div>`:''}<button class="signup-btn" onclick="openSignupModal('${id}',${state.currentDay},${slotIdx})">Iscriviti al corso</button></div>`;
         }).join('');
-        // Le attività già presenti nel vecchio archivio restano visibili durante la migrazione.
         if(!state.corsiCatalogo.length && legacy.length) activityHtml+=legacy.filter(x=>isAdmin||!x.secret).map(x=>`<div class="course-item-box"><div class="course-display-title">${escapeHtml(x.title||'Attività')}</div><div class="course-display-info">${escapeHtml(x.room||'Aula non specificata')} · ${escapeHtml(x.prof||'')}</div>${x.desc?`<div class="course-display-desc">${escapeHtml(x.desc)}</div>`:''}</div>`).join('');
+        const continuing=state.corsiCatalogo.some(c=>(isAdmin||!c.secret)&&(c.schedule||[]).some(x=>x.day===state.currentDay&&x.duration===2&&x.slot===slotIdx-1));
+        if(!activityHtml && continuing) activityHtml=`<p style="color:var(--text-muted);font-size:.85rem;"><i class="fa-solid fa-arrow-turn-up"></i> Seconda ora del corso precedente.</p>`;
         if(!activityHtml) activityHtml=`<p style="color:var(--text-muted);font-size:.85rem;">Nessuna attività.</p>`;
         return `<div class="slot-card"><div class="slot-header"><span class="slot-time"><i class="fa-regular fa-clock"></i> ${slot}</span></div><div class="course-content">${activityHtml}</div></div>`;
       }).join('');
@@ -1610,7 +1629,10 @@
     window.openSignupModal = function(courseId,day,slot) {
       const course=state.corsiCatalogo.find(c=>c.id===courseId); if(!course)return;
       pendingSignup={courseId,day,slot};
-      document.getElementById('signup-course-info').textContent=`${course.title} · ${state.giorniNomi[day]||('Giorno '+day)} · ${timeSlots[slot]}`;
+      const entry=(course.schedule||[]).find(x=>x.day===day&&x.slot===slot);
+      const duration=entry?.duration===2&&slot<3?2:1;
+      const courseTime=`${timeSlots[slot].split(' - ')[0]} - ${duration===2?timeSlots[slot+1].split(' - ')[1]:timeSlots[slot].split(' - ')[1]}`;
+      document.getElementById('signup-course-info').textContent=`${course.title} · ${state.giorniNomi[day]||('Giorno '+day)} · ${courseTime}`;
       document.getElementById('signup-status').textContent='';
       document.getElementById('signup-modal').classList.add('open');
     };
@@ -1624,7 +1646,7 @@
       const status=document.getElementById('signup-status');
       if(!name||!surname||!studentClass){status.textContent='Compila tutti i campi.';return;}
       if(APPS_SCRIPT_URL.startsWith('INSERISCI_')){status.textContent='Modulo non ancora collegato: l’amministratore deve configurare Google Sheets.';return;}
-      const payload=new URLSearchParams({name,surname,studentClass,course:course?.title||'',day:state.giorniNomi[pendingSignup.day]||('Giorno '+pendingSignup.day),time:timeSlots[pendingSignup.slot],createdAt:new Date().toISOString()});
+      const payload=new URLSearchParams({name,surname,studentClass,course:course?.title||'',day:state.giorniNomi[pendingSignup.day]||('Giorno '+pendingSignup.day),time:(()=>{const e=(course?.schedule||[]).find(x=>x.day===pendingSignup.day&&x.slot===pendingSignup.slot);return `${timeSlots[pendingSignup.slot].split(' - ')[0]} - ${e?.duration===2&&pendingSignup.slot<3?timeSlots[pendingSignup.slot+1].split(' - ')[1]:timeSlots[pendingSignup.slot].split(' - ')[1]}`;})(),createdAt:new Date().toISOString()});
       try {
         await fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:payload.toString()});
         status.textContent='Richiesta di iscrizione inviata. La registrazione comparirà nel foglio degli organizzatori.';
