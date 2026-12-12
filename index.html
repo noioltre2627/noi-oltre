@@ -885,7 +885,7 @@
     <!-- PAGINA RISERVATA: VISIBILE SOLO ALL'ACCOUNT AMMINISTRATORE AUTORIZZATO -->
     <div id="page-iscrizioni-admin" class="page signup-admin-page">
       <h2 class="section-title"><i class="fa-solid fa-shield-halved"></i> Gestione iscrizioni</h2>
-      <p class="hint-text">Area riservata agli organizzatori. Le iscrizioni degli studenti sono visibili soltanto agli account autorizzati.</p>
+      <p class="hint-text">Area riservata agli organizzatori. Le iscrizioni sono visibili soltanto dopo l’accesso Admin con password.</p>
       <div class="signup-stats">
         <div class="signup-stat"><strong id="signup-total">0</strong><span>Iscrizioni totali</span></div>
         <div class="signup-stat"><strong id="signup-courses-total">0</strong><span>Corsi con iscritti</span></div>
@@ -924,7 +924,6 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getFirestore, doc, onSnapshot, setDoc, collection, addDoc, query, orderBy, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDSEr-lge9gW1UdNdtytPaqOq6tiW7vZN4",
@@ -938,9 +937,7 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const auth = getAuth(app);
-    const googleProvider = new GoogleAuthProvider();
-    const ADMIN_EMAILS = ["cristinagalati01@gmail.com"];
+    const ADMIN_PASSWORD = "noioltre2026";
     const signupsCollection = collection(db, "iscrizioni");
     let isAdmin = false;
     let adminSignups = [];
@@ -1038,55 +1035,35 @@
       }
     };
 
-    window.toggleAdmin = async function() {
-      if (auth.currentUser && isAdmin) {
-        try { await signOut(auth); }
-        catch (e) { alert("Non è stato possibile uscire dall'area amministratore."); }
-        return;
-      }
-      try {
-        const result = await signInWithPopup(auth, googleProvider);
-        const email = (result.user.email || "").toLowerCase();
-        if (!ADMIN_EMAILS.includes(email) || !result.user.emailVerified) {
-          await signOut(auth);
-          alert("Questo account Google non è autorizzato ad accedere all'area amministratore.");
-        }
-      } catch (e) {
-        console.error(e);
-        if (e.code !== "auth/popup-closed-by-user") alert("Accesso non riuscito. Controlla la configurazione di Google Authentication su Firebase.");
-      }
-    };
-
-    onAuthStateChanged(auth, (user) => {
-      const email = (user?.email || "").toLowerCase();
-      const authorized = !!user && user.emailVerified && ADMIN_EMAILS.includes(email);
-      if (user && !authorized) {
-        signOut(auth).catch(console.error);
-        isAdmin = false;
-        alert("Account non autorizzato.");
-        return;
-      }
-      isAdmin = authorized;
-      updateAdminUI();
-      const adminNav = document.getElementById('nav-iscrizioni-admin');
-      if (adminNav) adminNav.style.display = isAdmin ? 'flex' : 'none';
-      const btn = document.getElementById('admin-btn');
-      if (btn) {
-        btn.innerHTML = isAdmin ? '<i class="fa-solid fa-lock-open"></i> Esci Admin' : '<i class="fa-solid fa-lock"></i> Admin';
-        btn.classList.toggle('logged-in', isAdmin);
-      }
+    window.toggleAdmin = function() {
       if (isAdmin) {
-        startAdminSignupsListener();
-        if (!sharedDataExists) saveDataSilent().catch(err => console.error('Inizializzazione dati non riuscita:', err));
-      } else {
+        isAdmin = false;
         if (stopSignupsListener) stopSignupsListener();
         stopSignupsListener = null;
         adminSignups = [];
         const active = document.getElementById('page-iscrizioni-admin');
         if (active?.classList.contains('active')) showPage('home');
+        updateAdminUI();
+        const adminNav = document.getElementById('nav-iscrizioni-admin');
+        if (adminNav) adminNav.style.display = 'none';
         renderAdminSignups();
+        return;
       }
-    });
+
+      const password = prompt('Inserisci la password amministratore:');
+      if (password === null) return;
+      if (password !== ADMIN_PASSWORD) {
+        alert('Password errata. Riprova.');
+        return;
+      }
+
+      isAdmin = true;
+      updateAdminUI();
+      const adminNav = document.getElementById('nav-iscrizioni-admin');
+      if (adminNav) adminNav.style.display = 'flex';
+      startAdminSignupsListener();
+      if (!sharedDataExists) saveDataSilent().catch(err => console.error('Inizializzazione dati non riuscita:', err));
+    };
 
     function updateAdminUI() {
       const btn = document.getElementById('admin-btn');
