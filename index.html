@@ -418,6 +418,11 @@
     .btn-action:hover { opacity: 0.9; }
     .btn-delete { background: var(--accent-red); }
     .match-admin-actions { display:flex; gap:.5rem; flex-wrap:wrap; }
+    .match-edit-panel { width:100%; margin-top:.75rem; padding:1rem; border:1px solid rgba(16,185,129,.35); border-radius:12px; background:rgba(5,12,22,.72); }
+    .match-edit-panel h4 { margin:0 0 .8rem; color:var(--accent-green); }
+    .match-edit-actions { display:flex; gap:.55rem; flex-wrap:wrap; margin-top:.75rem; }
+    .match-card.match-being-edited { border-color:var(--accent-green); }
+    @media(max-width:600px) { .match-edit-panel { padding:.8rem; } .match-edit-actions .btn-action { flex:1 1 100%; min-height:44px; } .match-admin-actions { width:100%; } .match-admin-actions .btn-action { flex:1; min-height:44px; } }
     .general-match-row { display:grid; grid-template-columns: minmax(100px,.7fr) minmax(180px,2fr) minmax(110px,.8fr) auto; align-items:center; gap:.8rem; padding:.9rem 1rem; border:1px solid var(--card-border); border-radius:14px; background:var(--card-bg); }
     .general-match-time { color:var(--accent-gold); font-weight:800; white-space:nowrap; }
     .general-match-teams { display:flex; align-items:center; justify-content:center; gap:.7rem; min-width:0; text-align:center; }
@@ -788,7 +793,7 @@
     <!-- BIENNIO PAGE -->
     <div id="page-biennio" class="page">
       <div class="quick-links">
-        <button class="btn-action" onclick="document.getElementById('calendario-biennio').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-calendar-days"></i> Vai al calendario</button>
+        <button class="btn-action" onclick="showPage('calendario')"><i class="fa-solid fa-calendar-days"></i> Vai al calendario</button>
         <button class="btn-action" onclick="showPage('squadre')"><i class="fa-solid fa-people-group"></i> Elenco squadre</button>
       </div>
       <h2 class="section-title"><i class="fa-solid fa-trophy"></i> Classifica Biennio</h2>
@@ -831,7 +836,7 @@
     <!-- TRIENNIO PAGE -->
     <div id="page-triennio" class="page">
       <div class="quick-links">
-        <button class="btn-action" onclick="document.getElementById('calendario-triennio').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-calendar-days"></i> Vai al calendario</button>
+        <button class="btn-action" onclick="showPage('calendario')"><i class="fa-solid fa-calendar-days"></i> Vai al calendario</button>
         <button class="btn-action" onclick="showPage('squadre')"><i class="fa-solid fa-people-group"></i> Elenco squadre</button>
       </div>
       <h2 class="section-title"><i class="fa-solid fa-award"></i> Classifica Triennio</h2>
@@ -875,7 +880,7 @@
     <!-- CALENDARIO GENERALE PARTITE -->
     <div id="page-calendario" class="page">
       <h2 class="section-title"><i class="fa-solid fa-calendar-days"></i> Calendario generale</h2>
-      <p class="hint-text">Tutte le partite del torneo, Biennio e Triennio insieme, ordinate per giorno e orario.</p>
+      <p class="hint-text">Tutte le partite del torneo, Biennio e Triennio insieme, in ordine cronologico: prima data e poi orario.</p>
       <div id="matches-general" class="matches-list"></div>
     </div>
 
@@ -1001,6 +1006,7 @@
     };
     
     let previousStandings = { biennio: {}, triennio: {} };
+    let editingMatch = null;
     let pendingSignup = null;
 
     // Il countdown resta visibile; quando arriva a zero mostra il messaggio sotto ai numeri.
@@ -1427,12 +1433,7 @@
       }
 
       const groups = new Map();
-      const orderedList = list.map((match, idx) => ({ match, idx })).sort((a, b) => {
-        const da = a.match.date || '9999-99-99';
-        const db = b.match.date || '9999-99-99';
-        if (da !== db) return da.localeCompare(db);
-        return String(a.match.time || '99:99').localeCompare(String(b.match.time || '99:99'));
-      });
+      const orderedList = list.map((match, idx) => ({ match, idx })).sort((a, b) => compareMatchOrder(a.match, b.match));
       orderedList.forEach(({match, idx}) => {
         const date = match.date || 'Da definire';
         if (!groups.has(date)) groups.set(date, []);
@@ -1468,7 +1469,7 @@
             </div>`
           : `<div class="match-scorers-empty">${isAdmin ? 'Nessun marcatore inserito.' : 'Marcatori non ancora inseriti.'}</div>`;
         return `
-        <div class="match-card">
+        <div class="match-card ${editingMatch?.type === type && editingMatch?.idx === idx ? 'match-being-edited' : ''}" id="match-card-${type}-${idx}">
           <div class="match-info-side">
             <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(m.date || 'Da definire')}</span>
             <span><i class="fa-regular fa-clock"></i> ${escapeHtml(m.time || 'Da definire')}</span>
@@ -1494,9 +1495,23 @@
               ${scorers.length ? `<div class="scorer-list">${scorers.map((item, scorerIdx) => { const label = typeof item === 'string' ? item : `${item.name} (${item.team})`; return `<span class="scorer-chip">${escapeHtml(label)} <button type="button" title="Rimuovi marcatore" onclick="removeScorer('${type}', ${idx}, ${scorerIdx})">×</button></span>`; }).join('')}</div>` : ''}
             </div>
             <div class="match-admin-actions">
-              <button class="btn-action" onclick="editMatch('${type}', ${idx})"><i class="fa-solid fa-pen"></i> Modifica</button>
+              <button class="btn-action" onclick="editMatch('${type}', ${idx})"><i class="fa-solid fa-pen"></i> Modifica partita</button>
               <button class="btn-action btn-delete" onclick="deleteMatch('${type}', ${idx})"><i class="fa-solid fa-trash"></i> Elimina</button>
             </div>
+            ${editingMatch?.type === type && editingMatch?.idx === idx ? `
+              <div class="match-edit-panel">
+                <h4><i class="fa-solid fa-pen-to-square"></i> Modifica dettagli partita</h4>
+                <div class="form-grid">
+                  <div class="form-group"><label>Squadra casa</label><input id="edit-home-${type}-${idx}" class="form-control" value="${escapeHtml(m.home)}" maxlength="30"></div>
+                  <div class="form-group"><label>Squadra ospite</label><input id="edit-away-${type}-${idx}" class="form-control" value="${escapeHtml(m.away)}" maxlength="30"></div>
+                  <div class="form-group"><label>Data</label><input id="edit-date-${type}-${idx}" class="form-control" type="date" value="${escapeHtml(m.date || '')}"></div>
+                  <div class="form-group"><label>Orario</label><input id="edit-time-${type}-${idx}" class="form-control" type="time" value="${escapeHtml(normalizeTime(m.time))}"></div>
+                </div>
+                <div class="match-edit-actions">
+                  <button class="btn-action" onclick="saveEditedMatch('${type}', ${idx})"><i class="fa-solid fa-floppy-disk"></i> Salva modifiche</button>
+                  <button class="btn-action btn-delete" onclick="cancelEditMatch()"><i class="fa-solid fa-xmark"></i> Annulla</button>
+                </div>
+              </div>` : ''}
           ` : ''}
         </div>`;
       }
@@ -1521,11 +1536,7 @@
       const all = [
         ...(state.biennio || []).map((match, idx) => ({...match, division:'Biennio', type:'biennio', idx})),
         ...(state.triennio || []).map((match, idx) => ({...match, division:'Triennio', type:'triennio', idx}))
-      ].sort((a,b) => {
-        const da = a.date || '9999-99-99', db = b.date || '9999-99-99';
-        if (da !== db) return da.localeCompare(db);
-        return String(a.time || '99:99').localeCompare(String(b.time || '99:99'));
-      });
+].sort((a,b) => compareMatchOrder(a, b));
       if (!all.length) {
         container.innerHTML = '<p class="hint-text">Nessuna partita è stata ancora programmata.</p>';
         return;
@@ -1544,7 +1555,7 @@
               <div class="general-match-time"><i class="fa-regular fa-clock"></i> ${escapeHtml(m.time || 'Orario da definire')}</div>
               <div class="general-match-teams"><strong>${escapeHtml(m.home)}</strong><span>VS</span><strong>${escapeHtml(m.away)}</strong></div>
               <div class="general-match-meta"><span class="division-tag">${m.division}</span>${m.hScore != null && m.aScore != null ? `<strong class="general-match-score">${m.hScore} - ${m.aScore}</strong>` : '<span class="hint-text">Da giocare</span>'}</div>
-              <button class="btn-action general-open-btn" onclick="showPage('${m.type}')">Apri partita</button>
+              <button class="btn-action general-open-btn" onclick="openMatch('${m.type}', ${m.idx})"><i class="fa-solid fa-eye"></i> Vedi risultato</button>
             </article>`).join('')}</div>
         </section>`).join('');
     }
@@ -1555,32 +1566,70 @@
       return `${d}/${m}/${y}`;
     }
 
-    window.editMatch = async function(type, idx) {
+    function normalizeTime(value) {
+      const raw = String(value || '').trim();
+      const match = raw.match(/^(\d{1,2}):(\d{2})$/);
+      return match ? `${match[1].padStart(2, '0')}:${match[2]}` : '';
+    }
+
+    function compareMatchOrder(a, b) {
+      const dateA = a.date || '9999-99-99';
+      const dateB = b.date || '9999-99-99';
+      if (dateA !== dateB) return dateA.localeCompare(dateB);
+      const timeA = normalizeTime(a.time) || '99:99';
+      const timeB = normalizeTime(b.time) || '99:99';
+      return timeA.localeCompare(timeB);
+    }
+
+    window.editMatch = function(type, idx) {
+      if (!isAdmin || !state[type]?.[idx]) return;
+      editingMatch = { type, idx };
+      renderMatches(type);
+      requestAnimationFrame(() => document.getElementById(`match-card-${type}-${idx}`)?.scrollIntoView({behavior:'smooth', block:'center'}));
+    };
+
+    window.cancelEditMatch = function() {
+      const previous = editingMatch;
+      editingMatch = null;
+      if (previous) renderMatches(previous.type);
+    };
+
+    window.saveEditedMatch = async function(type, idx) {
       if (!isAdmin) return;
       const match = state[type]?.[idx];
       if (!match) return;
-      const home = prompt('Squadra di casa:', match.home || '');
-      if (home === null) return;
-      const away = prompt('Squadra ospite:', match.away || '');
-      if (away === null) return;
-      const date = prompt('Data (AAAA-MM-GG):', match.date || '');
-      if (date === null) return;
-      const time = prompt('Orario (es. 10:30):', match.time || '');
-      if (time === null) return;
-      if (!home.trim() || !away.trim() || home.trim() === away.trim()) { alert('Inserisci due squadre diverse.'); return; }
+      const home = document.getElementById(`edit-home-${type}-${idx}`)?.value.trim();
+      const away = document.getElementById(`edit-away-${type}-${idx}`)?.value.trim();
+      const date = document.getElementById(`edit-date-${type}-${idx}`)?.value || '';
+      const time = document.getElementById(`edit-time-${type}-${idx}`)?.value || '';
+      if (!home || !away || home.toLowerCase() === away.toLowerCase()) { alert('Inserisci due squadre diverse.'); return; }
+      if (!date || !time) { alert('Inserisci sia la data sia l’orario della partita.'); return; }
       const previous = {...match};
-      match.home = home.trim(); match.away = away.trim(); match.date = date.trim(); match.time = time.trim();
+      Object.assign(match, {home, away, date, time});
       try {
         await saveDataSilent();
-        renderMatches(type); renderGeneralCalendar();
+        editingMatch = null;
+        renderMatches(type);
         renderStandings(teamsBiennio, state.biennio, 'table-biennio', 'biennio');
         renderStandings(teamsTriennio, state.triennio, 'table-triennio', 'triennio');
-        alert('Partita modificata e salvata!');
+        alert('Partita aggiornata correttamente!');
       } catch (error) {
         Object.assign(match, previous);
-        renderMatches(type); renderGeneralCalendar();
-        alert('Modifiche non salvate. Riprova.');
+        renderMatches(type);
+        alert('Non è stato possibile salvare le modifiche. Riprova.');
       }
+    };
+
+    window.openMatch = function(type, idx) {
+      showPage(type);
+      requestAnimationFrame(() => {
+        const card = document.getElementById(`match-card-${type}-${idx}`);
+        if (card) {
+          card.scrollIntoView({behavior:'smooth', block:'center'});
+          card.classList.add('match-being-edited');
+          setTimeout(() => card.classList.remove('match-being-edited'), 1600);
+        }
+      });
     };
 
     window.addScorer = async function(type, idx) {
