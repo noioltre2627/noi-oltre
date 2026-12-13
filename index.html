@@ -785,6 +785,83 @@
       .top-scorer-row { grid-template-columns: 29px minmax(0, 1fr) 48px 43px; gap: .2rem; padding-left: .3rem; padding-right: .3rem; }
     }
 
+
+    /* Admin è una voce della navigazione, identica alle altre */
+    header .admin-nav-btn {
+      background: rgba(245,158,11,.10);
+      border: 1px solid rgba(245,158,11,.28);
+      color: var(--accent-gold);
+      font-weight: 800;
+    }
+    header .admin-nav-btn.logged-in {
+      background: rgba(16,185,129,.16);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    /* Header a scomparsa compatta durante lo scorrimento */
+    header { transition: padding .22s ease, gap .22s ease, box-shadow .22s ease, transform .22s ease; }
+    header .brand-logo-img, header .brand-title, header .nav-btn { transition: all .22s ease; }
+    header.header-compact {
+      padding-top: .38rem !important;
+      padding-bottom: .38rem !important;
+      gap: .45rem !important;
+      box-shadow: 0 8px 24px rgba(0,0,0,.28);
+    }
+    header.header-compact .brand-logo-img { width: 32px; height: 32px; min-width: 32px; flex-basis: 32px; }
+    header.header-compact .brand-title { font-size: 1.05rem; }
+    header.header-compact .nav-btn { min-height: 36px; padding-top: .3rem; padding-bottom: .3rem; }
+
+    /* Classifica marcatori: posizione e nome sempre sulla stessa riga */
+    .scorers-leaderboard-header,
+    .top-scorer-row {
+      display: grid !important;
+      grid-template-columns: 42px minmax(0, 1fr) 62px 58px !important;
+      align-items: center !important;
+      width: 100%;
+      min-width: 0;
+      gap: .45rem !important;
+    }
+    .top-scorer-position { display:block; white-space:nowrap; text-align:center; }
+    .top-scorer-row > strong:nth-child(2) {
+      display:block;
+      min-width:0;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      overflow-wrap:normal;
+    }
+    @media(max-width:700px) {
+      header.header-compact { padding: .3rem .55rem !important; }
+      header.header-compact .brand { display:none; }
+      header.header-compact .header-right { gap:.25rem; }
+      header.header-compact nav { gap:.22rem; }
+      header.header-compact .nav-btn { min-height:43px; padding:.28rem .12rem; font-size:.62rem; }
+      header.header-compact .nav-btn i { font-size:.85rem; }
+      .scorers-leaderboard-header,
+      .top-scorer-row {
+        grid-template-columns: 38px minmax(0,1fr) 52px 48px !important;
+        gap:.3rem !important;
+        padding:.62rem .38rem !important;
+        font-size:.76rem !important;
+      }
+      .scorers-leaderboard-header { font-size:.63rem !important; }
+      .top-scorer-row > strong:nth-child(2) { font-size:.78rem; }
+      .top-scorer-row .class-chip { font-size:.65rem; padding:.18rem .25rem; }
+      .top-scorer-goals { font-size:.7rem; }
+      .admin-controls { width:auto; display:flex; justify-content:flex-end; }
+      .admin-controls button { min-height:38px; padding:.4rem .65rem; }
+    }
+    @media(max-width:360px) {
+      .scorers-leaderboard-header,
+      .top-scorer-row {
+        grid-template-columns: 34px minmax(0,1fr) 46px 43px !important;
+        gap:.22rem !important;
+        padding-left:.28rem !important;
+        padding-right:.28rem !important;
+      }
+    }
+
   </style>
 
   <meta name="theme-color" content="#0b0f19">
@@ -813,10 +890,10 @@
         <button class="nav-btn" onclick="showPage('marcatori')"><i class="fa-solid fa-futbol"></i> Marcatori</button>
         <button class="nav-btn" onclick="showPage('corsi')"><i class="fa-solid fa-calendar-days"></i> Corsi</button>
         <button id="nav-iscrizioni-admin" class="nav-btn" style="display:none" onclick="showPage('iscrizioni-admin')"><i class="fa-solid fa-clipboard-list"></i> Iscrizioni</button>
+        <button id="admin-btn" class="nav-btn admin-nav-btn" onclick="toggleAdmin()"><i class="fa-solid fa-lock"></i> Admin</button>
       </nav>
       <div class="admin-controls">
         <button id="save-cloud-btn" class="save-cloud-btn" onclick="manualSaveData()"><i class="fa-solid fa-cloud-arrow-up"></i> Salva</button>
-        <button id="admin-btn" class="admin-toggle-btn" onclick="toggleAdmin()"><i class="fa-solid fa-lock"></i> Admin</button>
       </div>
     </div>
   </header>
@@ -980,7 +1057,6 @@
     <!-- SQUADRE PAGE -->
     <div id="page-squadre" class="page">
       <h2 class="section-title"><i class="fa-solid fa-people-group"></i> Squadre e rose</h2>
-      <p class="hint-text">Seleziona una classe per vedere i componenti della squadra e il mister. Le informazioni vengono inserite dagli organizzatori.</p>
       <h3 class="section-title" style="font-size:1.15rem;">Biennio</h3>
       <div id="teams-biennio-list" class="team-grid"></div>
       <h3 class="section-title" style="font-size:1.15rem;margin-top:1.8rem;">Triennio</h3>
@@ -2103,6 +2179,26 @@
         });
       });
     }
+  </script>
+
+
+  <script>
+    (function () {
+      const siteHeader = document.querySelector('header');
+      if (!siteHeader) return;
+      let scrollTick = false;
+      const updateHeaderState = () => {
+        siteHeader.classList.toggle('header-compact', window.scrollY > 55);
+        scrollTick = false;
+      };
+      window.addEventListener('scroll', () => {
+        if (!scrollTick) {
+          window.requestAnimationFrame(updateHeaderState);
+          scrollTick = true;
+        }
+      }, { passive: true });
+      updateHeaderState();
+    })();
   </script>
 
 </body>
