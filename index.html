@@ -812,54 +812,88 @@
     header.header-compact .brand-title { font-size: 1.05rem; }
     header.header-compact .nav-btn { min-height: 36px; padding-top: .3rem; padding-bottom: .3rem; }
 
-    /* Classifica marcatori: posizione e nome sempre sulla stessa riga */
+    /* Classifica marcatori: posizione e giocatore raggruppati, colonne sempre separate */
     .scorers-leaderboard-header,
     .top-scorer-row {
-      display: grid !important;
-      grid-template-columns: 42px minmax(0, 1fr) 62px 58px !important;
-      align-items: center !important;
-      width: 100%;
-      min-width: 0;
-      gap: .45rem !important;
+      display:grid !important;
+      grid-template-columns:minmax(0,1fr) 62px 58px !important;
+      align-items:center !important;
+      width:100%;
+      min-width:0;
+      gap:.5rem !important;
     }
-    .top-scorer-position { display:block; white-space:nowrap; text-align:center; }
-    .top-scorer-row > strong:nth-child(2) {
+    .scorers-leaderboard-header > span:first-child { display:none !important; }
+    .scorers-leaderboard-header > span:nth-child(2) { grid-column:1; }
+    .top-scorer-player-cell {
+      grid-column:1;
+      display:flex;
+      align-items:center;
+      gap:.65rem;
+      min-width:0;
+      overflow:hidden;
+    }
+    .top-scorer-position {
+      flex:0 0 30px;
+      width:30px;
+      text-align:center;
+      white-space:nowrap;
+      color:var(--accent-gold);
+      font-weight:900;
+    }
+    .top-scorer-name {
       display:block;
+      flex:1 1 auto;
       min-width:0;
       white-space:nowrap;
       overflow:hidden;
       text-overflow:ellipsis;
       overflow-wrap:normal;
+      line-height:1.2;
     }
+    .top-scorer-row .class-chip { grid-column:2; justify-self:center; white-space:nowrap; }
+    .top-scorer-goals { grid-column:3; justify-self:end; white-space:nowrap; }
     @media(max-width:700px) {
-      header.header-compact { padding: .3rem .55rem !important; }
+      .scorers-leaderboard-header,
+      .top-scorer-row {
+        grid-template-columns:minmax(0,1fr) 48px 48px !important;
+        gap:.35rem !important;
+        padding:.62rem .45rem !important;
+        font-size:.76rem !important;
+      }
+      .scorers-leaderboard-header { font-size:.65rem !important; }
+      .top-scorer-player-cell { gap:.4rem; }
+      .top-scorer-position { flex-basis:27px; width:27px; font-size:.76rem; }
+      .top-scorer-name { font-size:.78rem; }
+      .top-scorer-row .class-chip { font-size:.65rem; padding:.18rem .25rem; }
+      .top-scorer-goals { font-size:.68rem; }
+    }
+    @media(max-width:360px) {
+      .scorers-leaderboard-header,
+      .top-scorer-row { grid-template-columns:minmax(0,1fr) 43px 43px !important; gap:.22rem !important; padding-left:.3rem !important; padding-right:.3rem !important; }
+      .top-scorer-player-cell { gap:.28rem; }
+      .top-scorer-position { flex-basis:24px; width:24px; }
+      .top-scorer-name { font-size:.74rem; }
+    }
+
+    /* La barra sticky scompare scorrendo verso il basso e ricompare risalendo */
+    header { transition: transform .28s ease, padding .22s ease, gap .22s ease, box-shadow .22s ease; will-change:transform; }
+    header.header-hidden { transform:translateY(-110%); pointer-events:none; }
+    header.header-compact {
+      padding-top:.38rem !important;
+      padding-bottom:.38rem !important;
+      gap:.45rem !important;
+      box-shadow:0 8px 24px rgba(0,0,0,.28);
+    }
+    header.header-compact .brand-logo-img { width:32px; height:32px; min-width:32px; flex-basis:32px; }
+    header.header-compact .brand-title { font-size:1.05rem; }
+    header.header-compact .nav-btn { min-height:36px; padding-top:.3rem; padding-bottom:.3rem; }
+    @media(max-width:700px) {
+      header.header-compact { padding:.3rem .55rem !important; }
       header.header-compact .brand { display:none; }
       header.header-compact .header-right { gap:.25rem; }
       header.header-compact nav { gap:.22rem; }
       header.header-compact .nav-btn { min-height:43px; padding:.28rem .12rem; font-size:.62rem; }
       header.header-compact .nav-btn i { font-size:.85rem; }
-      .scorers-leaderboard-header,
-      .top-scorer-row {
-        grid-template-columns: 38px minmax(0,1fr) 52px 48px !important;
-        gap:.3rem !important;
-        padding:.62rem .38rem !important;
-        font-size:.76rem !important;
-      }
-      .scorers-leaderboard-header { font-size:.63rem !important; }
-      .top-scorer-row > strong:nth-child(2) { font-size:.78rem; }
-      .top-scorer-row .class-chip { font-size:.65rem; padding:.18rem .25rem; }
-      .top-scorer-goals { font-size:.7rem; }
-      .admin-controls { width:auto; display:flex; justify-content:flex-end; }
-      .admin-controls button { min-height:38px; padding:.4rem .65rem; }
-    }
-    @media(max-width:360px) {
-      .scorers-leaderboard-header,
-      .top-scorer-row {
-        grid-template-columns: 34px minmax(0,1fr) 46px 43px !important;
-        gap:.22rem !important;
-        padding-left:.28rem !important;
-        padding-right:.28rem !important;
-      }
     }
 
   </style>
@@ -1531,8 +1565,10 @@
       }
       target.innerHTML = ranking.map((player, index) => `
         <div class="top-scorer-row ${index === 0 ? 'top-scorer-first' : ''}">
-          <span class="top-scorer-position">${index === 0 ? '<i class="fa-solid fa-trophy"></i>' : index + 1}</span>
-          <strong>${escapeHtml(player.name)}</strong>
+          <div class="top-scorer-player-cell">
+            <span class="top-scorer-position">${index === 0 ? '<i class="fa-solid fa-trophy"></i>' : index + 1}</span>
+            <strong class="top-scorer-name">${escapeHtml(player.name)}</strong>
+          </div>
           <span class="class-chip">${escapeHtml(player.team)}</span>
           <strong class="top-scorer-goals">${player.goals} gol</strong>
         </div>`).join('');
@@ -2186,9 +2222,19 @@
     (function () {
       const siteHeader = document.querySelector('header');
       if (!siteHeader) return;
+      let lastScrollY = window.scrollY;
       let scrollTick = false;
       const updateHeaderState = () => {
-        siteHeader.classList.toggle('header-compact', window.scrollY > 55);
+        const currentY = window.scrollY;
+        siteHeader.classList.toggle('header-compact', currentY > 55);
+        if (currentY <= 55) {
+          siteHeader.classList.remove('header-hidden');
+        } else if (currentY > lastScrollY + 4) {
+          siteHeader.classList.add('header-hidden');
+        } else if (currentY < lastScrollY - 4) {
+          siteHeader.classList.remove('header-hidden');
+        }
+        lastScrollY = currentY;
         scrollTick = false;
       };
       window.addEventListener('scroll', () => {
