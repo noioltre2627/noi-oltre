@@ -1171,20 +1171,20 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyDSEr-lge9gW1UdNdtytPaqOq6tiW7vZN4",
-      authDomain: "cogestione-polo-tecnologico.firebaseapp.com",
-      projectId: "cogestione-polo-tecnologico",
-      storageBucket: "cogestione-polo-tecnologico.firebasestorage.app",
-      messagingSenderId: "988177710470",
-      appId: "1:988177710470:web:d0e09a4b2e42ac4aed4007",
-      measurementId: "G-8T0LD2PMXE"
+      apiKey: "AIzaSyANBO086Cmve_SkpHwa_KtZJek3OpRknvA",
+      authDomain: "noi-oltre.firebaseapp.com",
+      projectId: "noi-oltre",
+      storageBucket: "noi-oltre.firebasestorage.app",
+      messagingSenderId: "569087449146",
+      appId: "1:569087449146:web:126ad9e5c4d27574ed7d03",
+      measurementId: "G-KL4QPGG089"
     };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const auth = getAuth(app);
     const ADMIN_EMAIL = "cristinagalati01@gmail.com";
-    const ADMIN_UID = "61FZDIDuzKhfYWQXctZaE9st9WC2";
+    const ADMIN_UID = "Yx7sMr9Z0LNYF76QTe3DiNYuQYp2";
     const signupsCollection = collection(db, "iscrizioni");
     let isAdmin = false;
     let adminSignups = [];
