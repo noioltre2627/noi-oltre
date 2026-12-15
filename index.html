@@ -1168,6 +1168,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getFirestore, doc, onSnapshot, setDoc, collection, addDoc, query, orderBy, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDSEr-lge9gW1UdNdtytPaqOq6tiW7vZN4",
@@ -1181,7 +1182,9 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const ADMIN_PASSWORD = "noioltrebarbato";
+    const auth = getAuth(app);
+    const ADMIN_EMAIL = "cristinagalati01@gmail.com";
+    const ADMIN_UID = "61FZDIDuzKhfYWQXctZaE9st9WC2";
     const signupsCollection = collection(db, "iscrizioni");
     let isAdmin = false;
     let adminSignups = [];
@@ -1288,34 +1291,32 @@
       }
     };
 
-    window.toggleAdmin = function() {
+    window.toggleAdmin = async function() {
       if (isAdmin) {
-        isAdmin = false;
-        if (stopSignupsListener) stopSignupsListener();
-        stopSignupsListener = null;
-        adminSignups = [];
-        const active = document.getElementById('page-iscrizioni-admin');
-        if (active?.classList.contains('active')) showPage('home');
-        updateAdminUI();
-        const adminNav = document.getElementById('nav-iscrizioni-admin');
-        if (adminNav) adminNav.style.display = 'none';
-        renderAdminSignups();
+        try {
+          await signOut(auth);
+        } catch (error) {
+          console.error("Errore durante l'uscita Admin:", error);
+          alert("Non è stato possibile uscire dall'area Admin.");
+        }
         return;
       }
 
       const password = prompt('Inserisci la password amministratore:');
-      if (password === null) return;
-      if (password !== ADMIN_PASSWORD) {
-        alert('Password errata. Riprova.');
-        return;
-      }
+      if (password === null || !password) return;
 
-      isAdmin = true;
-      updateAdminUI();
-      const adminNav = document.getElementById('nav-iscrizioni-admin');
-      if (adminNav) adminNav.style.display = 'flex';
-      startAdminSignupsListener();
-      if (!sharedDataExists) saveDataSilent().catch(err => console.error('Inizializzazione dati non riuscita:', err));
+      try {
+        const credential = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
+        if (credential.user.uid !== ADMIN_UID) {
+          await signOut(auth);
+          alert("Questo account non è autorizzato come amministratore.");
+          return;
+        }
+        // L'accesso effettivo viene attivato dal listener onAuthStateChanged.
+      } catch (error) {
+        console.error("Errore accesso Admin:", error);
+        alert("Password errata oppure accesso non riuscito. Riprova.");
+      }
     };
 
     function updateAdminUI() {
@@ -1343,6 +1344,29 @@
       }
       renderAll();
     }
+
+    onAuthStateChanged(auth, async (user) => {
+      const authorized = !!user && user.uid === ADMIN_UID;
+      if (user && !authorized) {
+        await signOut(auth);
+      }
+      isAdmin = authorized;
+      updateAdminUI();
+      const adminNav = document.getElementById('nav-iscrizioni-admin');
+      if (adminNav) adminNav.style.display = isAdmin ? 'flex' : 'none';
+
+      if (isAdmin) {
+        startAdminSignupsListener();
+        if (!sharedDataExists) {
+          saveDataSilent().catch(err => console.error('Inizializzazione dati non riuscita:', err));
+        }
+      } else {
+        if (stopSignupsListener) stopSignupsListener();
+        stopSignupsListener = null;
+        adminSignups = [];
+        renderAdminSignups();
+      }
+    });
 
     const docRef = doc(db, "torneo", "data");
     onSnapshot(docRef, (snapshot) => {
