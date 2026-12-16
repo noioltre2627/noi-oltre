@@ -1357,9 +1357,6 @@
 
       if (isAdmin) {
         startAdminSignupsListener();
-        if (!sharedDataExists) {
-          saveDataSilent().catch(err => console.error('Inizializzazione dati non riuscita:', err));
-        }
       } else {
         if (stopSignupsListener) stopSignupsListener();
         stopSignupsListener = null;
@@ -1410,6 +1407,9 @@
       populateSelects();
       setupTeamEditor();
       renderAll();
+    }, (error) => {
+      console.error("Errore caricamento dati Firebase:", error);
+      alert("Non riesco a caricare i dati da Firebase. Controlla la connessione e le regole Firestore.");
     });
 
     async function saveDataSilent() {
